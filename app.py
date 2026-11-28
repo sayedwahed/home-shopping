@@ -370,6 +370,10 @@ def create_app():
     def about_page():
         return render_template("about.html", base_url=_base_url())
 
+    @app.route("/privacy")
+    def privacy_page():
+        return render_template("privacy.html", base_url=_base_url())
+
     @app.route("/go/<product_id>")
     def go_page(product_id):
         """Disclosure interstitial (spec system 5, read-only page).
@@ -429,6 +433,7 @@ def create_app():
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
         xml.append("<url><loc>%s/</loc></url>" % base)
         xml.append("<url><loc>%s/about</loc></url>" % base)
+        xml.append("<url><loc>%s/privacy</loc></url>" % base)
         for p in products:
             xml.append(
                 "<url><loc>%s%s</loc></url>"

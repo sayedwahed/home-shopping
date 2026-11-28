@@ -497,6 +497,25 @@ STRINGS = {
         "es": "Para ofertas, guías y reseñas, visita nuestro blog:",
         "ar": "للعروض والأدلة والمراجعات، زوروا مدونتنا:",
     },
+    # --- privacy page ---------------------------------------------------------------
+    "privacy_link": {
+        "en": "Privacy Policy",
+        "fr": "Politique de confidentialité",
+        "es": "Política de privacidad",
+        "ar": "سياسة الخصوصية",
+    },
+    "privacy_title": {
+        "en": "Privacy Policy — Home Shopping",
+        "fr": "Politique de confidentialité — Home Shopping",
+        "es": "Política de privacidad — Home Shopping",
+        "ar": "سياسة الخصوصية — هوم شوبينج",
+    },
+    "privacy_meta": {
+        "en": "How Home Shopping handles your data: what we collect (and what we never collect), cookies, affiliate links and contact.",
+        "fr": "Comment Home Shopping traite vos données : ce que nous collectons (et ce que nous ne collectons jamais), cookies, liens d'affiliation et contact.",
+        "es": "Cómo trata Home Shopping tus datos: qué recopilamos (y qué nunca recopilamos), cookies, enlaces de afiliado y contacto.",
+        "ar": "كيف يتعامل هوم شوبينج مع بياناتك: ما الذي نجمعه (وما الذي لا نجمعه أبداً)، وملفات تعريف الارتباط، وروابط الإحالة، والتواصل.",
+    },
     # --- subscribe / message / 404 --------------------------------------------------
     "subscribe_title": {
         "en": "Subscribe to deal alerts",
