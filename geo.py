@@ -1,14 +1,10 @@
 """Geo / locale / currency framework (system 3 of the spec).
 
-Design decision (owner's explicit choice, 2026-11-28): the store is
-ENGLISH-ONLY with USD-ONLY prices, targeting USA, Europe, Canada, Mexico,
-Latin America and Asia. No Arabic UI, no EGP display, no currency
-conversion on the site.
-
-Other locales are defined below as DISABLED stubs so they can be switched
-on later if a market justifies it — they are never active today. RTL
-support stays in the code (the `dir` field) but is not used while only
-English is active.
+Design decision (owner's choice): the store UI is multi-language —
+English (default), French, Spanish and Arabic (see i18n.py), with
+USD-ONLY prices and no currency conversion. The locale registry below
+is kept for the geo/currency framework only; the UI language is
+resolved per request in app.py via i18n.resolve_locale().
 
 Privacy: the visitor's country is detected via ip-api.com
 (http://ip-api.com/json/ — free, no key). Only the country code is kept

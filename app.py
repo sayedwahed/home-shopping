@@ -1,7 +1,10 @@
 """Home Shopping — Flask affiliate store (systems 1-23 of the spec).
 
-English-only, USD-only storefront for the owner's 3 AliExpress affiliate
-products. No Arabic UI, no EGP display, no currency conversion.
+Multi-language storefront (EN / FR / ES / AR, owner's decision
+2026-11-28), USD-only prices — no currency conversion. Product content
+is shown in the visitor's language only when the data actually has it
+(Arabic fields from data/products.json); French/Spanish product content
+falls back to English.
 
 Routes:
   /                     storefront (search / category filter / sort)
@@ -56,6 +59,7 @@ from flask import (
 import auth as admin_auth
 import db as store_db
 import geo
+import i18n as i18n_mod
 import image_utils
 import mail as mail_mod
 import pricing as pricing_mod
@@ -86,6 +90,8 @@ def create_app():
     @app.before_request
     def _before_request():
         g.db = store_db.connect()
+        # UI language: ?lang= wins, then the hs_lang cookie, else English.
+        g.lang, g.lang_from_param = i18n_mod.resolve_locale(request)
         # Country detection: once per session, country code only.
         if "country" not in session:
             session["country"] = geo.detect_country(geo.client_ip(request))
@@ -114,16 +120,35 @@ def create_app():
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # Persist an explicit ?lang= choice in a cookie (1 year) so the
+        # language survives navigation, search, filters and pagination
+        # without needing ?lang= on every link.
+        lang_param = getattr(g, "lang_from_param", None)
+        if lang_param:
+            resp.set_cookie(
+                i18n_mod.COOKIE, lang_param,
+                max_age=365 * 24 * 3600, path="/",
+                samesite="Lax", httponly=True)
         return resp
 
     @app.context_processor
     def _inject_globals():
+        lang = getattr(g, "lang", "en")
         return {
             "locale": getattr(g, "locale", geo.active_locale()),
             "country": getattr(g, "country", geo.DEFAULT_COUNTRY),
             "csrf_token": security.get_csrf_token(),
             # VAPID public key is public by design; empty when push is off.
             "vapid_public_key": os.environ.get("VAPID_PUBLIC_KEY", ""),
+            # i18n: t('key') in templates, current language + direction,
+            # the header switcher data, and translated category names.
+            "lang": lang,
+            "lang_dir": i18n_mod.dir_of(lang),
+            "t": lambda key: i18n_mod.t(lang, key),
+            "languages": i18n_mod.LANGUAGES,
+            "lang_urls": i18n_mod.lang_urls(request),
+            "cat_label": lambda c: i18n_mod.category_label(c, lang),
+            "js_i18n": i18n_mod.js_strings(lang),
         }
 
     def _base_url():
@@ -144,6 +169,9 @@ def create_app():
             d["price_usd"] = price
             d["old_price_usd"] = old
             d["discount_percent"] = discount
+            # Localize product content for the visitor's language
+            # (Arabic fields when present; FR/ES fall back to English).
+            i18n_mod.localize_product(d, getattr(g, "lang", "en"))
             out.append(d)
         return out
 
@@ -369,13 +397,13 @@ def create_app():
         if not EMAIL_RE.match(email or ""):
             return render_template(
                 "subscribe.html",
-                message="Please enter a valid email address.",
+                message=i18n_mod.t(g.lang, "sub_invalid_email"),
                 base_url=_base_url())
         existing = store_db.get_subscriber_by_email(g.db, email)
         if existing and existing["confirmed"]:
             return render_template(
                 "subscribe.html",
-                message="This email is already subscribed.",
+                message=i18n_mod.t(g.lang, "sub_already"),
                 base_url=_base_url())
         token, token_hash, expires = mail_mod.make_confirm_token()
         stamp = datetime.now(timezone.utc).isoformat()
@@ -392,17 +420,12 @@ def create_app():
                 "Unsubscribe any time: %s\n" % (confirm_url, unsub_url),
             )
             if result["status"] == "sent":
-                message = ("Thanks! A confirmation email was sent to %s. "
-                           "Open the link inside it to confirm." % email)
+                message = i18n_mod.t(g.lang, "sub_sent") % email
             else:
-                message = ("Your address was saved, but the confirmation "
-                           "email could not be sent (%s). Please try again "
-                           "later." % result.get("detail", "send error"))
+                message = (i18n_mod.t(g.lang, "sub_save_fail")
+                           % result.get("detail", "send error"))
         else:
-            message = ("Email sending is not configured on this store yet, "
-                       "so no confirmation email was sent. Your address "
-                       "was saved as pending — it will be confirmed once "
-                       "email sending is enabled.")
+            message = i18n_mod.t(g.lang, "sub_not_configured")
         return render_template("subscribe.html", message=message,
                                base_url=_base_url())
 
@@ -412,15 +435,12 @@ def create_app():
         ok = store_db.confirm_subscriber(g.db, mail_mod.hash_token(token), stamp)
         if ok:
             return render_template(
-                "message.html", title="Subscription confirmed",
-                message="Thanks — your subscription is confirmed. "
-                        "You will only get deal alerts, and every email "
-                        "carries an unsubscribe link.",
+                "message.html", title=i18n_mod.t(g.lang, "confirm_ok_title"),
+                message=i18n_mod.t(g.lang, "confirm_ok_msg"),
                 base_url=_base_url())
         return render_template(
-            "message.html", title="Confirmation failed",
-            message="This confirmation link is invalid or has expired. "
-                    "Please subscribe again to get a fresh link.",
+            "message.html", title=i18n_mod.t(g.lang, "confirm_fail_title"),
+            message=i18n_mod.t(g.lang, "confirm_fail_msg"),
             base_url=_base_url())
 
     @app.route("/unsubscribe/<token>")
@@ -429,13 +449,12 @@ def create_app():
         ok = store_db.unsubscribe_subscriber(g.db, mail_mod.hash_token(token), stamp)
         if ok:
             return render_template(
-                "message.html", title="Unsubscribed",
-                message="You have been unsubscribed. No more emails will "
-                        "be sent to this address.",
+                "message.html", title=i18n_mod.t(g.lang, "unsub_ok_title"),
+                message=i18n_mod.t(g.lang, "unsub_ok_msg"),
                 base_url=_base_url())
         return render_template(
-            "message.html", title="Unsubscribe failed",
-            message="This unsubscribe link is invalid or was already used.",
+            "message.html", title=i18n_mod.t(g.lang, "unsub_fail_title"),
+            message=i18n_mod.t(g.lang, "unsub_fail_msg"),
             base_url=_base_url())
 
     # --- Web push opt-in/out (system 10) ------------------------------------

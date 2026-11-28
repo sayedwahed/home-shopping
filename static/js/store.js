@@ -7,6 +7,11 @@
 
   var KEY = "hs-cart";
 
+  /* UI strings for the cart drawer, injected by the server as
+     window.HS_I18N in the visitor's language (English fallback). */
+  var I18N = (typeof window !== "undefined" && window.HS_I18N) || {};
+  function tr(key, fallback) { return I18N[key] || fallback; }
+
   function getCart() {
     try { return JSON.parse(localStorage.getItem(KEY) || "[]"); }
     catch (e) { return []; }
@@ -41,7 +46,7 @@
     if (!cart.length) {
       var e = document.createElement("div");
       e.className = "empty";
-      e.textContent = "Your cart is empty — add products from the store.";
+      e.textContent = tr("cart_empty", "Your cart is empty — add products from the store.");
       box.appendChild(e);
     }
     cart.forEach(function (item) {
@@ -60,10 +65,10 @@
       nm.textContent = item.title + " × " + item.qty;
       var lk = document.createElement("a");
       lk.href = "/go/" + item.id;
-      lk.textContent = "Buy on AliExpress";
+      lk.textContent = tr("buy_on", "Buy on AliExpress");
       lk.style.cssText = "font-size:12px;color:#4e6e4a;font-weight:bold";
       var rm = document.createElement("button");
-      rm.type = "button"; rm.className = "rm"; rm.textContent = "Remove";
+      rm.type = "button"; rm.className = "rm"; rm.textContent = tr("remove", "Remove");
       rm.addEventListener("click", function () {
         setCart(getCart().filter(function (x) { return x.id !== item.id; }));
         renderCart();
@@ -124,7 +129,7 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn ghost";
-    btn.textContent = "Enable notifications";
+    btn.textContent = tr("enable_notif", "Enable notifications");
     btn.style.marginTop = "10px";
     btn.addEventListener("click", function () {
       if (!("Notification" in window)) return;
@@ -145,7 +150,7 @@
             body: JSON.stringify(sub.toJSON())
           });
         }).then(function () {
-          btn.textContent = "Notifications enabled ✓";
+          btn.textContent = tr("notif_on", "Notifications enabled ✓");
           btn.disabled = true;
         }).catch(function () {});
       });
@@ -181,7 +186,7 @@
         else { item.qty = 1; cart.push(item); }
         setCart(cart);
         var original = btn.textContent;
-        btn.textContent = "Added to cart ✓";
+        btn.textContent = tr("added", "Added to cart ✓");
         setTimeout(function () { btn.textContent = original; }, 1200);
       });
     });
@@ -190,7 +195,7 @@
         var url = btn.getAttribute("data-copy-link");
         var original = btn.textContent;
         function done() {
-          btn.textContent = "Copied!";
+          btn.textContent = tr("copied", "Copied!");
           setTimeout(function () { btn.textContent = original; }, 2000);
         }
         function fallback() {

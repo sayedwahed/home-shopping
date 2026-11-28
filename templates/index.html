@@ -2,31 +2,31 @@
 
 {% block content %}
 <section class="hero"><div class="hero-in">
-  <div class="hero-eyebrow">AliExpress deals · Up to 73% off</div>
-  <h1>Hand-picked products, lower prices</h1>
-  <p>We picked the best deals from AliExpress for you: electronics, fashion and gaming — real discounts and direct buy links.</p>
-  <a class="cta" href="#products">Shop the deals</a>
+  <div class="hero-eyebrow">{{ t('hero_eyebrow') }}</div>
+  <h1>{{ t('hero_title') }}</h1>
+  <p>{{ t('hero_sub') }}</p>
+  <a class="cta" href="#products">{{ t('hero_cta') }}</a>
   {% if deal %}
   <a class="deal-card" href="{{ url_for('product_page', product_id=deal['id']) }}">
-    <span class="deal-label">Deal of the Day</span>
+    <span class="deal-label">{{ t('deal_of_day') }}</span>
     <span class="deal-name">{{ deal['title'] }}</span>
-    <span class="deal-line"><b>-{{ deal['discount_percent'] }}% OFF</b> · ${{ '%.2f'|format(deal['price_usd']) }}</span>
+    <span class="deal-line"><b>-{{ deal['discount_percent'] }}% {{ t('off') }}</b> · ${{ '%.2f'|format(deal['price_usd']) }}</span>
   </a>
   {% endif %}
 </div></section>
 
 <div class="wrap">
   <div class="cols">
-    <a class="col electronics" href="{{ url_for('index', cat='Electronics') }}"><h3>Electronics</h3><span>🔧 · Shop now</span></a>
-    <a class="col fashion" href="{{ url_for('index', cat='Fashion') }}"><h3>Fashion</h3><span>⌚ · Shop now</span></a>
-    <a class="col gaming" href="{{ url_for('index', cat='Gaming') }}"><h3>Gaming</h3><span>🖱️ · Shop now</span></a>
+    <a class="col electronics" href="{{ url_for('index', cat='Electronics') }}"><h3>{{ cat_label('Electronics') }}</h3><span>🔧 · {{ t('shop_now') }}</span></a>
+    <a class="col fashion" href="{{ url_for('index', cat='Fashion') }}"><h3>{{ cat_label('Fashion') }}</h3><span>⌚ · {{ t('shop_now') }}</span></a>
+    <a class="col gaming" href="{{ url_for('index', cat='Gaming') }}"><h3>{{ cat_label('Gaming') }}</h3><span>🖱️ · {{ t('shop_now') }}</span></a>
   </div>
 
-  <h2 class="sec-title" id="products">Featured products</h2>
-  <p class="sec-sub">All products below link straight to AliExpress.</p>
+  <h2 class="sec-title" id="products">{{ t('featured') }}</h2>
+  <p class="sec-sub">{{ t('featured_sub') }}</p>
   {% if show_newest %}
-  <h2 class="sec-title">New arrivals</h2>
-  <p class="sec-sub">The latest deals added to the store.</p>
+  <h2 class="sec-title">{{ t('new_arrivals') }}</h2>
+  <p class="sec-sub">{{ t('new_arrivals_sub') }}</p>
   <main class="grid">
     {% for p in newest %}
     <article class="card">
@@ -34,19 +34,19 @@
         <a href="{{ url_for('product_page', product_id=p['id']) }}">
           <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
         </a>
-        {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% OFF</span>{% endif %}
-        {% if p['id'] in new_ids %}<span class="badge-new">NEW</span>{% endif %}
+        {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% {{ t('off') }}</span>{% endif %}
+        {% if p['id'] in new_ids %}<span class="badge-new">{{ t('new_badge') }}</span>{% endif %}
       </div>
       <div class="body">
-        <div class="cat">{{ p['category'] }}</div>
+        <div class="cat">{{ cat_label(p['category']) }}</div>
         <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
         <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}</small></div>
         <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
-        <div class="sales">Rating {{ p['rating'] }} out of 5{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
+        <div class="sales">{{ t('rating_out_of_5')|format(p['rating']) }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
         <div class="btns">
-          <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">Details</a>
-          <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">Add to Cart</button>
-          <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">Buy Now</a>
+          <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
+          <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">{{ t('add_to_cart') }}</button>
+          <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
         </div>
       </div>
     </article>
@@ -56,15 +56,15 @@
   <form class="toolbar" action="{{ url_for('index') }}" method="get">
     {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
     {% if cat and cat != 'all' %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
-    <select name="sort" aria-label="Sort products" onchange="this.form.submit()">
-      <option value="featured" {{ 'selected' if sort == 'featured' else '' }}>Sort: Featured</option>
-      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Sort: Newest</option>
-      <option value="discount" {{ 'selected' if sort == 'discount' else '' }}>Biggest discount</option>
-      <option value="price-asc" {{ 'selected' if sort == 'price-asc' else '' }}>Price: Low to High</option>
-      <option value="price-desc" {{ 'selected' if sort == 'price-desc' else '' }}>Price: High to Low</option>
+    <select name="sort" aria-label="{{ t('sort_featured') }}" onchange="this.form.submit()">
+      <option value="featured" {{ 'selected' if sort == 'featured' else '' }}>{{ t('sort_featured') }}</option>
+      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>{{ t('sort_newest') }}</option>
+      <option value="discount" {{ 'selected' if sort == 'discount' else '' }}>{{ t('sort_discount') }}</option>
+      <option value="price-asc" {{ 'selected' if sort == 'price-asc' else '' }}>{{ t('sort_price_asc') }}</option>
+      <option value="price-desc" {{ 'selected' if sort == 'price-desc' else '' }}>{{ t('sort_price_desc') }}</option>
     </select>
-    <label>Max price <input type="number" name="max_price" min="0" step="0.01" style="width:110px" value="{{ max_price if max_price is not none else '' }}" onchange="this.form.submit()"> USD</label>
-    <span class="usd-note">Prices in USD. The final price is charged on AliExpress and may vary slightly.</span>
+    <label>{{ t('max_price') }} <input type="number" name="max_price" min="0" step="0.01" style="width:110px" value="{{ max_price if max_price is not none else '' }}" onchange="this.form.submit()"> USD</label>
+    <span class="usd-note">{{ t('usd_note') }}</span>
   </form>
 
   <main class="grid">
@@ -75,44 +75,44 @@
           <a href="{{ url_for('product_page', product_id=p['id']) }}">
             <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
           </a>
-          {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% OFF</span>{% endif %}
-          {% if p['id'] in new_ids %}<span class="badge-new">NEW</span>{% endif %}
+          {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% {{ t('off') }}</span>{% endif %}
+          {% if p['id'] in new_ids %}<span class="badge-new">{{ t('new_badge') }}</span>{% endif %}
         </div>
         <div class="body">
-          <div class="cat">{{ p['category'] }}</div>
+          <div class="cat">{{ cat_label(p['category']) }}</div>
           <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
           <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}</small></div>
           <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
-          <div class="sales">Rating {{ p['rating'] }} out of 5{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
+          <div class="sales">{{ t('rating_out_of_5')|format(p['rating']) }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
           <div class="btns">
-            <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">Details</a>
-            <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">Add to Cart</button>
-            <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">Buy Now</a>
+            <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
+            <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">{{ t('add_to_cart') }}</button>
+            <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
           </div>
         </div>
       </article>
       {% endfor %}
     {% else %}
-      <div class="empty">No products match your search.</div>
+      <div class="empty">{{ t('empty') }}</div>
     {% endif %}
   </main>
 
   {% if total_pages > 1 %}
   <nav class="pager" aria-label="Product pages">
     {% if page > 1 %}
-    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page-1) }}">← Previous</a>
+    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page-1) }}">{{ t('pager_prev') }}</a>
     {% endif %}
-    <span>Page {{ page }} of {{ total_pages }} ({{ total }} products)</span>
+    <span>{{ t('pager_page')|format(page, total_pages, total) }}</span>
     {% if page < total_pages %}
-    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page+1) }}">Next →</a>
+    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page+1) }}">{{ t('pager_next') }}</a>
     {% endif %}
   </nav>
   {% endif %}
 
   <div class="trust">
-    <div><div style="font-size:30px">🔒</div><b>Secure payment</b><span>Payment is processed securely on AliExpress.</span></div>
-    <div><div style="font-size:30px">🛡️</div><b>Buyer Protection</b><span>AliExpress Buyer Protection covers your order.</span></div>
-    <div><div style="font-size:30px">🚚</div><b>Ships from seller</b><span>Shipping and delivery follow the seller policy on AliExpress.</span></div>
+    <div><div style="font-size:30px">🔒</div><b>{{ t('trust_secure') }}</b><span>{{ t('trust_secure_sub') }}</span></div>
+    <div><div style="font-size:30px">🛡️</div><b>{{ t('trust_buyer') }}</b><span>{{ t('trust_buyer_sub') }}</span></div>
+    <div><div style="font-size:30px">🚚</div><b>{{ t('trust_ships') }}</b><span>{{ t('trust_ships_sub') }}</span></div>
   </div>
 </div>
 

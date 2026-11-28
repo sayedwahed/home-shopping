@@ -88,7 +88,9 @@ CREATE TABLE IF NOT EXISTS products (
     title               TEXT NOT NULL,
     title_ar            TEXT,
     description         TEXT,
+    description_ar      TEXT,
     category            TEXT NOT NULL,
+    category_ar         TEXT,
     price_usd           REAL NOT NULL,
     old_price_usd       REAL,
     currency            TEXT NOT NULL DEFAULT 'USD',
@@ -97,6 +99,7 @@ CREATE TABLE IF NOT EXISTS products (
     aliexpress_item_id  TEXT,
     rating              REAL,
     reviews             TEXT,
+    reviews_ar          TEXT,
     discount_percent    INTEGER,
     clicks              INTEGER NOT NULL DEFAULT 0,
     created_at          TEXT NOT NULL,
@@ -235,11 +238,36 @@ def connect(db_path=DB_PATH):
     return Connection(raw, postgres=False)
 
 
+def _ensure_i18n_columns(conn):
+    """Add the Arabic product-content columns to an existing products
+    table (fresh tables already have them via the schema above).
+
+    Postgres supports ADD COLUMN IF NOT EXISTS; SQLite needs a PRAGMA
+    check first. Runs inside init_db(), before any seed or query, so
+    the storefront can always rely on the columns existing.
+    """
+    cols = (("description_ar", "TEXT"), ("category_ar", "TEXT"),
+            ("reviews_ar", "TEXT"))
+    if conn.postgres:
+        for name, typ in cols:
+            conn.execute(
+                "ALTER TABLE products ADD COLUMN IF NOT EXISTS %s %s"
+                % (name, typ))
+    else:
+        existing = {r[1] for r in conn.execute(
+            "PRAGMA table_info(products)").fetchall()}
+        for name, typ in cols:
+            if name not in existing:
+                conn.execute(
+                    "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
+
+
 def init_db(db_path=DB_PATH):
     """Create all tables and indexes (safe to run repeatedly)."""
     conn = connect(db_path)
     try:
         conn.executescript(_schema_sql(conn.postgres))
+        _ensure_i18n_columns(conn)
         conn.commit()
     finally:
         conn.close()
@@ -276,7 +304,11 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 "title": p.get("name_en") or p.get("name"),
                 "title_ar": p.get("name"),
                 "description": p.get("description_en") or p.get("description", ""),
+                # Arabic product content (shown only in the Arabic UI;
+                # absent for finder-added products -> English fallback).
+                "description_ar": p.get("description"),
                 "category": p.get("category_en") or p.get("category", ""),
+                "category_ar": p.get("category_ar"),
                 "price_usd": p.get("price_usd"),
                 "old_price_usd": p.get("old_price_usd"),
                 "currency": "USD",
@@ -285,18 +317,24 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 "aliexpress_item_id": p.get("aliexpress_item_id"),
                 "rating": p.get("rating"),
                 "reviews": p.get("sales_note_en") or p.get("sales_note"),
+                "reviews_ar": p.get("sales_note"),
                 "discount_percent": p.get("discount_percent"),
             }
             if row is None:
                 conn.execute(
                     """INSERT INTO products
-                       (id, title, title_ar, description, category, price_usd,
+                       (id, title, title_ar, description, description_ar,
+                        category, category_ar, price_usd,
                         old_price_usd, currency, image_url, affiliate_url,
-                        aliexpress_item_id, rating, reviews, discount_percent,
+                        aliexpress_item_id, rating, reviews, reviews_ar,
+                        discount_percent,
                         clicks, created_at, updated_at)
-                       VALUES (:id, :title, :title_ar, :description, :category,
-                        :price_usd, :old_price_usd, :currency, :image_url,
-                        :affiliate_url, :aliexpress_item_id, :rating, :reviews,
+                       VALUES (:id, :title, :title_ar, :description,
+                        :description_ar,
+                        :category, :category_ar, :price_usd,
+                        :old_price_usd, :currency, :image_url,
+                        :affiliate_url, :aliexpress_item_id, :rating,
+                        :reviews, :reviews_ar,
                         :discount_percent, 0, :stamp, :stamp)""",
                     {**values, "stamp": stamp},
                 )
@@ -305,12 +343,15 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 conn.execute(
                     """UPDATE products SET
                            title=:title, title_ar=:title_ar,
-                           description=:description, category=:category,
+                           description=:description,
+                           description_ar=:description_ar,
+                           category=:category, category_ar=:category_ar,
                            price_usd=:price_usd, old_price_usd=:old_price_usd,
                            currency=:currency, image_url=:image_url,
                            affiliate_url=:affiliate_url,
                            aliexpress_item_id=:aliexpress_item_id,
                            rating=:rating, reviews=:reviews,
+                           reviews_ar=:reviews_ar,
                            discount_percent=:discount_percent,
                            updated_at=:stamp
                        WHERE id=:id""",
@@ -332,9 +373,13 @@ def get_all_products(conn, q=None, category=None, sort="featured", max_price=Non
     sql = "SELECT * FROM products WHERE 1=1"
     params = []
     if q:
-        sql += " AND (title LIKE ? OR description LIKE ? OR category LIKE ?)"
+        # Search matches English AND Arabic product fields, so an Arabic
+        # visitor searching in Arabic finds the products too.
+        sql += (" AND (title LIKE ? OR description LIKE ? OR category LIKE ?"
+                " OR title_ar LIKE ? OR description_ar LIKE ?"
+                " OR category_ar LIKE ?)")
         like = "%" + q + "%"
-        params += [like, like, like]
+        params += [like] * 6
     if category and category != "all":
         sql += " AND category = ?"
         params.append(category)

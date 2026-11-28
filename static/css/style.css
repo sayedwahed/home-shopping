@@ -163,6 +163,26 @@ footer.site{background:var(--sage-ink);color:#c9d4c2;margin-top:30px}
 .pager a{background:#4e6e4a;color:#fff;padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:600}
 .pager a:hover{background:#3d5a39}
 
+/* Language switcher (EN / FR / ES / AR) */
+.lang-switch{display:flex;gap:4px;align-items:center}
+.lang-switch a{padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;color:var(--sage-ink)}
+.lang-switch a:hover{border-color:var(--sage)}
+.lang-switch a.on{background:var(--sage);color:#fff;border-color:var(--sage)}
+
+/* Right-to-left (Arabic) layout overrides. Flexbox and text flow follow
+   dir=rtl automatically; only directional radii/margins need flipping. */
+[dir="rtl"] .logo .mark{margin-right:0;margin-left:6px}
+[dir="rtl"] .search input{border-radius:0 999px 999px 0;border-right:1px solid #d8e0cf;border-left:0}
+[dir="rtl"] .search button{border-radius:999px 0 0 999px}
+[dir="rtl"] .cart-btn .n{left:auto;right:-7px}
+[dir="rtl"] .badge-off{left:auto;right:10px}
+[dir="rtl"] .badge-new{right:auto;left:10px}
+[dir="rtl"] .badge-new.inline{margin-left:0;margin-right:8px}
+[dir="rtl"] .price .old{margin-left:0;margin-right:8px}
+[dir="rtl"] .col{text-align:right}
+[dir="rtl"] .drawer{right:auto;left:0;border-radius:0 18px 18px 0;box-shadow:2px 0 16px rgba(34,48,31,.2)}
+[dir="rtl"] .bottom-nav .n{right:auto;left:4px}
+
 /* NEW badge, Deal of the Day, share row, About page */
 .badge-new{position:absolute;top:10px;right:10px;background:var(--sage-dark);color:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;box-shadow:0 2px 8px rgba(61,90,57,.4)}
 .badge-new.inline{position:static;display:inline-block;vertical-align:middle;margin-left:8px}
