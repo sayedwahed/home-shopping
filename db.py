@@ -365,10 +365,13 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
     return inserted, updated
 
 
-def get_all_products(conn, q=None, category=None, sort="featured", max_price=None):
+def get_all_products(conn, q=None, category=None, sort="featured",
+                     max_price=None, min_rating=None, deals_only=False):
     """Storefront catalog query: search, category filter, sort, max price.
 
     sort: featured (default order) | newest | discount | price-asc | price-desc
+    min_rating: only products rated at least this (real API ratings).
+    deals_only: only products with a real discount (discount_percent > 0).
     """
     sql = "SELECT * FROM products WHERE 1=1"
     params = []
@@ -386,6 +389,11 @@ def get_all_products(conn, q=None, category=None, sort="featured", max_price=Non
     if max_price is not None:
         sql += " AND price_usd <= ?"
         params.append(max_price)
+    if min_rating is not None:
+        sql += " AND rating >= ?"
+        params.append(min_rating)
+    if deals_only:
+        sql += " AND discount_percent > 0"
 
     order = {
         "newest": "created_at DESC, id ASC",

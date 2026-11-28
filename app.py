@@ -169,11 +169,45 @@ def create_app():
             d["price_usd"] = price
             d["old_price_usd"] = old
             d["discount_percent"] = discount
+            # Sales count parsed from the real API sales note
+            # ("Over 5,000 sold") BEFORE localization — the localized
+            # note keeps the same Western digits, but the English note
+            # is the canonical source. None when there is no note.
+            d["sales_count"] = _parse_sales_number(d.get("reviews"))
             # Localize product content for the visitor's language
             # (Arabic fields when present; FR/ES fall back to English).
             i18n_mod.localize_product(d, getattr(g, "lang", "en"))
             out.append(d)
         return out
+
+    def _parse_sales_number(text):
+        """Number of sales from a real sales note ("Over 5,000 sold").
+
+        Returns an int, or None when the note is missing/unparseable.
+        Only ever parses the stored note — never invents a number.
+        """
+        if not text:
+            return None
+        match = re.search(r"[\d][\d,]*", str(text))
+        if not match:
+            return None
+        try:
+            return int(match.group(0).replace(",", ""))
+        except ValueError:
+            return None
+
+    def _best_seller_id(products):
+        """ID of the product with the highest REAL sales count.
+
+        `products` are _apply_pricing dicts. Returns None when no
+        product carries a parseable sales number — then no badge is
+        shown anywhere, rather than a badge assigned by hand.
+        """
+        ranked = [p for p in products
+                  if p.get("sales_count") is not None]
+        if not ranked:
+            return None
+        return max(ranked, key=lambda p: p["sales_count"])["id"]
 
     def _parse_created(value):
         """Parse a products.created_at ISO string to an aware datetime."""
@@ -216,8 +250,18 @@ def create_app():
             max_price = float(max_price) if max_price not in (None, "") else None
         except ValueError:
             max_price = None
+        # Wave 2b filters: minimum rating + deals-only (real discounts).
+        min_rating = request.args.get("rating")
+        try:
+            min_rating = float(min_rating) if min_rating not in (None, "") else None
+            if min_rating is not None and not 0 <= min_rating <= 5:
+                min_rating = None
+        except ValueError:
+            min_rating = None
+        deals_only = request.args.get("deals") == "1"
         products = store_db.get_all_products(
-            g.db, q=q or None, category=cat, sort=sort, max_price=max_price
+            g.db, q=q or None, category=cat, sort=sort, max_price=max_price,
+            min_rating=min_rating, deals_only=deals_only,
         )
         products = _apply_pricing(products)
         if sort == "featured":
@@ -237,13 +281,30 @@ def create_app():
         categories = store_db.get_categories(g.db)
         # NEW badge + New arrivals + Deal of the Day (all from real data).
         new_ids = _new_product_ids(g.db)
-        show_newest = total > 8 and not q and cat == "all" and max_price is None
+        show_newest = (total > 8 and not q and cat == "all"
+                       and max_price is None and min_rating is None
+                       and not deals_only)
         newest = []
         if total > 8:
             newest = _apply_pricing(
                 store_db.get_all_products(g.db, sort="newest"))[:8]
-        deal = _deal_of_the_day(
-            _apply_pricing(store_db.get_all_products(g.db)))
+        all_products = _apply_pricing(store_db.get_all_products(g.db))
+        deal = _deal_of_the_day(all_products)
+        # Wave 2b: Best Seller (highest real sales count, or None) and
+        # the deal rails — only on the default, unfiltered homepage,
+        # page 1, so filtered/search results stay clean.
+        best_seller_id = _best_seller_id(all_products)
+        show_rails = (not q and cat == "all" and max_price is None
+                      and min_rating is None and not deals_only
+                      and page == 1)
+        top_deals = sorted(
+            [p for p in all_products
+             if p.get("discount_percent") and p["discount_percent"] >= 50],
+            key=lambda p: p["discount_percent"], reverse=True)[:8]
+        under_10 = sorted(
+            [p for p in all_products
+             if p.get("price_usd") is not None and p["price_usd"] < 10],
+            key=lambda p: p["price_usd"])[:8]
         return render_template(
             "index.html",
             products=page_products,
@@ -252,6 +313,8 @@ def create_app():
             cat=cat,
             sort=sort,
             max_price=max_price,
+            min_rating=min_rating,
+            deals_only=deals_only,
             base_url=_base_url(),
             page=page,
             total_pages=total_pages,
@@ -260,6 +323,10 @@ def create_app():
             newest=newest,
             show_newest=show_newest,
             deal=deal,
+            best_seller_id=best_seller_id,
+            show_rails=show_rails,
+            top_deals=top_deals,
+            under_10=under_10,
         )
 
     @app.route("/product/<product_id>")
@@ -274,11 +341,30 @@ def create_app():
         ]
         related = _apply_pricing(related)
         new_ids = _new_product_ids(g.db)
+        # Wave 2b: "Frequently bought together" — genuinely complementary
+        # pairs only: same category, highest rating first, max 2 others.
+        # With unrelated products (one per category) this is empty and
+        # the bundle stays HIDDEN; it appears automatically once the
+        # finder adds same-category products.
+        bundle_others = sorted(
+            related, key=lambda p: p.get("rating") or 0, reverse=True)[:2]
+        bundle = [product] + bundle_others if bundle_others else []
+        all_products = _apply_pricing(store_db.get_all_products(g.db))
         return render_template(
             "product.html", product=product, related=related,
             base_url=_base_url(), new_ids=new_ids,
             is_new=product["id"] in new_ids,
+            bundle=bundle,
+            best_seller_id=_best_seller_id(all_products),
         )
+
+    @app.route("/wishlist")
+    def wishlist_page():
+        """Wishlist page (wave 2b). The saved items live in the
+        visitor's localStorage, so the server renders the shell and
+        store.js fills the grid from localStorage — no account needed.
+        """
+        return render_template("wishlist.html", base_url=_base_url())
 
     @app.route("/about")
     def about_page():

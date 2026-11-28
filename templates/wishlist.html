@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('wishlist') }} | Home Shopping{% endblock %}
+{% block meta_desc %}{{ t('wishlist_empty') }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <h1 class="sec-title">{{ t('wishlist') }}</h1>
+  <p class="sec-sub" id="wishCountText"></p>
+  <div class="empty" id="wishEmpty">{{ t('wishlist_empty') }}</div>
+  <main class="grid" id="wishGrid"></main>
+</div>
+{% endblock %}

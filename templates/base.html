@@ -6,13 +6,14 @@
 <title>{% block title %}{{ t('site_title') }}{% endblock %}</title>
 <meta name="description" content="{% block meta_desc %}{{ t('site_desc') }}{% endblock %}">
 <link rel="canonical" href="{{ base_url }}{{ request.path }}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{% block og_type %}website{% endblock %}">
 <meta property="og:site_name" content="Home Shopping">
-<meta property="og:title" content="Home Shopping | Selected AliExpress Products">
-<meta property="og:description" content="{{ t('site_desc') }}">
+<meta property="og:title" content="{% block og_title %}Home Shopping | Selected AliExpress Products{% endblock %}">
+<meta property="og:description" content="{% block og_desc %}{{ t('site_desc') }}{% endblock %}">
+<meta property="og:image" content="{% block og_image %}{{ base_url }}/static/app-logo-512.png{% endblock %}">
 <meta property="og:url" content="{{ base_url }}{{ request.path }}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
@@ -34,6 +35,8 @@
       <a href="{{ lang_urls[code] }}" class="{{ 'on' if code == lang else '' }}" lang="{{ code }}">{{ meta.label }}</a>
       {% endfor %}
     </div>
+    <a class="wish-btn-head" href="{{ url_for('wishlist_page') }}" aria-label="{{ t('wishlist') }}">🤍 <span class="n" id="wishCountHead" style="display:none">0</span></a>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="{{ t('dark_mode') }}">🌙</button>
     <button class="cart-btn" id="cartBtn" type="button">🛒 {{ t('cart') }} <span class="n" id="cartCount" style="display:none">0</span></button>
   </div>
   <nav class="cats" id="cats">
@@ -71,6 +74,6 @@
 </nav>
 
 <script>window.HS_I18N = {{ js_i18n|tojson }};</script>
-<script src="{{ url_for('static', filename='js/store.js') }}?v=4"></script>
+<script src="{{ url_for('static', filename='js/store.js') }}?v=5"></script>
 </body>
 </html>

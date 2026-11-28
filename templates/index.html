@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_product_card.html" import product_card with context %}
 
 {% block content %}
 <section class="hero"><div class="hero-in">
@@ -11,6 +12,7 @@
     <span class="deal-label">{{ t('deal_of_day') }}</span>
     <span class="deal-name">{{ deal['title'] }}</span>
     <span class="deal-line"><b>-{{ deal['discount_percent'] }}% {{ t('off') }}</b> · ${{ '%.2f'|format(deal['price_usd']) }}</span>
+    <span class="deal-cta">{{ t('view_deal') }}</span>
   </a>
   {% endif %}
 </div></section>
@@ -29,27 +31,7 @@
   <p class="sec-sub">{{ t('new_arrivals_sub') }}</p>
   <main class="grid">
     {% for p in newest %}
-    <article class="card">
-      <div class="img">
-        <a href="{{ url_for('product_page', product_id=p['id']) }}">
-          <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
-        </a>
-        {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% {{ t('off') }}</span>{% endif %}
-        {% if p['id'] in new_ids %}<span class="badge-new">{{ t('new_badge') }}</span>{% endif %}
-      </div>
-      <div class="body">
-        <div class="cat">{{ cat_label(p['category']) }}</div>
-        <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
-        <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}</small></div>
-        <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
-        <div class="sales">{{ t('rating_out_of_5')|format(p['rating']) }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
-        <div class="btns">
-          <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
-          <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">{{ t('add_to_cart') }}</button>
-          <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
-        </div>
-      </div>
-    </article>
+    {{ product_card(p, new_ids, best_seller_id) }}
     {% endfor %}
   </main>
   {% endif %}
@@ -63,6 +45,13 @@
       <option value="price-asc" {{ 'selected' if sort == 'price-asc' else '' }}>{{ t('sort_price_asc') }}</option>
       <option value="price-desc" {{ 'selected' if sort == 'price-desc' else '' }}>{{ t('sort_price_desc') }}</option>
     </select>
+    <select name="rating" aria-label="{{ t('rating_min') }}" onchange="this.form.submit()">
+      <option value="" {{ 'selected' if not min_rating else '' }}>{{ t('rating_any') }}</option>
+      <option value="4" {{ 'selected' if min_rating == 4 else '' }}>4.0 ★+</option>
+      <option value="4.5" {{ 'selected' if min_rating == 4.5 else '' }}>4.5 ★+</option>
+      <option value="5" {{ 'selected' if min_rating == 5 else '' }}>5.0 ★</option>
+    </select>
+    <label class="deals-check"><input type="checkbox" name="deals" value="1" {{ 'checked' if deals_only else '' }} onchange="this.form.submit()"> {{ t('deals_only') }}</label>
     <label>{{ t('max_price') }} <input type="number" name="max_price" min="0" step="0.01" style="width:110px" value="{{ max_price if max_price is not none else '' }}" onchange="this.form.submit()"> USD</label>
     <span class="usd-note">{{ t('usd_note') }}</span>
   </form>
@@ -70,27 +59,7 @@
   <main class="grid">
     {% if products %}
       {% for p in products %}
-      <article class="card">
-        <div class="img">
-          <a href="{{ url_for('product_page', product_id=p['id']) }}">
-            <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
-          </a>
-          {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% {{ t('off') }}</span>{% endif %}
-          {% if p['id'] in new_ids %}<span class="badge-new">{{ t('new_badge') }}</span>{% endif %}
-        </div>
-        <div class="body">
-          <div class="cat">{{ cat_label(p['category']) }}</div>
-          <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
-          <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}</small></div>
-          <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
-          <div class="sales">{{ t('rating_out_of_5')|format(p['rating']) }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</div>
-          <div class="btns">
-            <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
-            <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">{{ t('add_to_cart') }}</button>
-            <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
-          </div>
-        </div>
-      </article>
+      {{ product_card(p, new_ids, best_seller_id) }}
       {% endfor %}
     {% else %}
       <div class="empty">{{ t('empty') }}</div>
@@ -100,14 +69,40 @@
   {% if total_pages > 1 %}
   <nav class="pager" aria-label="Product pages">
     {% if page > 1 %}
-    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page-1) }}">{{ t('pager_prev') }}</a>
+    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, rating=min_rating, deals=('1' if deals_only else None), page=page-1) }}">{{ t('pager_prev') }}</a>
     {% endif %}
     <span>{{ t('pager_page')|format(page, total_pages, total) }}</span>
     {% if page < total_pages %}
-    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, page=page+1) }}">{{ t('pager_next') }}</a>
+    <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, rating=min_rating, deals=('1' if deals_only else None), page=page+1) }}">{{ t('pager_next') }}</a>
     {% endif %}
   </nav>
   {% endif %}
+
+  {% if show_rails %}
+  {% if top_deals %}
+  <h2 class="sec-title">{{ t('top_deals') }}</h2>
+  <p class="sec-sub">{{ t('top_deals_sub') }}</p>
+  <main class="grid">
+    {% for p in top_deals %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% if under_10 %}
+  <h2 class="sec-title">{{ t('under_10') }}</h2>
+  <p class="sec-sub">{{ t('under_10_sub') }}</p>
+  <main class="grid">
+    {% for p in under_10 %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% endif %}
+
+  <section id="recentlyViewed" hidden>
+    <h2 class="sec-title">{{ t('recently_viewed') }}</h2>
+    <main class="grid" id="recentGrid"></main>
+  </section>
 
   <div class="trust">
     <div><div style="font-size:30px">🔒</div><b>{{ t('trust_secure') }}</b><span>{{ t('trust_secure_sub') }}</span></div>

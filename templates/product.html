@@ -1,9 +1,19 @@
 {% extends "base.html" %}
+{% from "_product_card.html" import product_card with context %}
 
 {% block title %}{{ product['title'] }} | Home Shopping{% endblock %}
 {% block meta_desc %}{{ product['description'] }} Price ${{ '%.2f'|format(product['price_usd']) }} on AliExpress.{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_title %}{{ product['title'] }} | Home Shopping{% endblock %}
+{% block og_desc %}{{ product['description'] }} Price ${{ '%.2f'|format(product['price_usd']) }} on AliExpress.{% endblock %}
+{% block og_image %}{{ product['image_url'] }}{% endblock %}
 
 {% block head_extra %}
+<meta name="twitter:title" content="{{ product['title'] }} | Home Shopping">
+<meta name="twitter:description" content="{{ product['description'] }} Price ${{ '%.2f'|format(product['price_usd']) }} on AliExpress.">
+<meta name="twitter:image" content="{{ product['image_url'] }}">
+<meta property="product:price:amount" content="{{ '%.2f'|format(product['price_usd']) }}">
+<meta property="product:price:currency" content="USD">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -20,14 +30,19 @@
 
 {% block content %}
 <div class="wrap">
-  <div class="pd">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">{{ t('nav_home') }}</a> <span aria-hidden="true">/</span>
+    <a href="{{ url_for('index', cat=product['category']) }}">{{ cat_label(product['category']) }}</a> <span aria-hidden="true">/</span>
+    <span>{{ product['title'] }}</span>
+  </nav>
+  <div class="pd" data-product-view data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}" data-category="{{ product['category'] }}" data-old="{{ product['old_price_usd'] or '' }}" data-rating="{{ product['rating'] or '' }}" data-discount="{{ product['discount_percent'] or '' }}" data-reviews="{{ product['reviews'] or '' }}">
     <div class="pimg">
       <img src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}">
     </div>
     <div>
       <div class="cat" style="font-size:12px;color:#666;margin-bottom:5px">{{ cat_label(product['category']) }}</div>
-      <h1>{{ product['title'] }}{% if is_new %} <span class="badge-new inline">{{ t('new_badge') }}</span>{% endif %}</h1>
-      <div class="stars">{% for i in range(5) %}{{ '★' if i < product['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ t('out_of_5')|format(product['rating']) }}</small></div>
+      <h1>{{ product['title'] }}{% if is_new %} <span class="badge-new inline">{{ t('new_badge') }}</span>{% endif %}{% if best_seller_id and product['id'] == best_seller_id %} <span class="badge-best inline">{{ t('best_seller') }}</span>{% endif %}</h1>
+      <div class="stars">{% for i in range(5) %}{{ '★' if i < product['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ t('out_of_5')|format(product['rating']) }}{% if product['reviews'] %} · {{ product['reviews'] }}{% endif %}</small></div>
       <div class="price" style="font-size:26px">${{ '%.2f'|format(product['price_usd']) }}{% if product['old_price_usd'] %}<span class="old">${{ '%.2f'|format(product['old_price_usd']) }}</span>{% endif %}</div>
       {% if product['discount_percent'] %}<div class="sales">{{ t('discount_label')|format(product['discount_percent']) }}</div>{% endif %}
       <p class="desc">{{ product['description'] }}</p>
@@ -39,6 +54,7 @@
       <div class="actions">
         <button class="btn dark" type="button" data-add-to-cart data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}">{{ t('add_to_cart') }}</button>
         <a class="btn red" href="{{ url_for('go_page', product_id=product['id']) }}">{{ t('buy_now') }}</a>
+        <button class="btn ghost wish-page" type="button" data-wishlist-toggle data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}" data-category="{{ product['category'] }}" data-old="{{ product['old_price_usd'] or '' }}" data-rating="{{ product['rating'] or '' }}" data-discount="{{ product['discount_percent'] or '' }}" data-reviews="{{ product['reviews'] or '' }}" aria-label="{{ t('wishlist_add') }}">♡ {{ t('wishlist') }}</button>
       </div>
       {% set page_url = base_url ~ url_for('product_page', product_id=product['id']) %}
       <div class="share-row">
@@ -53,28 +69,30 @@
     </div>
   </div>
 
+  {% if bundle %}
+  <h2 class="sec-title">{{ t('bundle_title') }}</h2>
+  <p class="sec-sub">{{ t('bundle_sub') }}</p>
+  <div class="bundle" id="bundleList">
+    {% for p in bundle %}
+    <label class="bundle-row">
+      <input type="checkbox" checked data-bundle-price="{{ p['price_usd'] }}" data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-image="{{ p['image_url'] }}">
+      <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="" loading="lazy">
+      <span class="bundle-name">{% if loop.first %}{{ t('bundle_this') }}: {% endif %}<a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></span>
+      <b class="bundle-price">${{ '%.2f'|format(p['price_usd']) }}</b>
+    </label>
+    {% endfor %}
+  </div>
+  <div class="bundle-foot">
+    <span>{{ t('bundle_total') }}: <b id="bundleTotal">${{ '%.2f'|format(bundle | sum(attribute='price_usd')) }}</b></span>
+    <button class="btn dark" id="bundleAdd" type="button">{{ t('bundle_add') }}</button>
+  </div>
+  {% endif %}
+
   {% if related %}
   <h2 class="sec-title">{{ t('also_like') }}</h2>
   <main class="grid">
     {% for p in related %}
-    <article class="card">
-      <div class="img">
-        <a href="{{ url_for('product_page', product_id=p['id']) }}">
-          <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
-        </a>
-        {% if p['discount_percent'] %}<span class="badge-off">-{{ p['discount_percent'] }}% {{ t('off') }}</span>{% endif %}
-        {% if p['id'] in new_ids %}<span class="badge-new">{{ t('new_badge') }}</span>{% endif %}
-      </div>
-      <div class="body">
-        <div class="cat">{{ cat_label(p['category']) }}</div>
-        <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
-        <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
-        <div class="btns">
-          <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
-          <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
-        </div>
-      </div>
-    </article>
+    {{ product_card(p, new_ids, best_seller_id, compact=True) }}
     {% endfor %}
   </main>
   {% endif %}

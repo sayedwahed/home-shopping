@@ -1,16 +1,45 @@
-/* Home Shopping cart drawer (client-side only).
-   Cart lives in localStorage. Checkout always happens on AliExpress:
-   every cart item links to /go/<id>, the disclosure page, never
-   directly to an affiliate URL. */
+/* Home Shopping cart drawer + wishlist + recently viewed + dark mode
+   (client-side only).
+   Cart and wishlist live in localStorage. Checkout always happens on
+   AliExpress: every cart item links to /go/<id>, the disclosure page,
+   never directly to an affiliate URL. */
 (function () {
   "use strict";
 
   var KEY = "hs-cart";
+  var WISH_KEY = "hs-wishlist";
+  var RECENT_KEY = "hs-recently-viewed";
+  var THEME_KEY = "hs-theme";
 
   /* UI strings for the cart drawer, injected by the server as
      window.HS_I18N in the visitor's language (English fallback). */
   var I18N = (typeof window !== "undefined" && window.HS_I18N) || {};
   function tr(key, fallback) { return I18N[key] || fallback; }
+
+  /* --- dark mode (wave 2b): light sage is the default; the visitor's
+     choice is persisted in localStorage and applied as early as
+     possible (this script runs at the end of <body>). --- */
+  function currentTheme() {
+    try {
+      var t = localStorage.getItem(THEME_KEY);
+      if (t === "dark" || t === "light") return t;
+    } catch (e) {}
+    return "light";
+  }
+  function applyTheme() {
+    var theme = currentTheme();
+    document.documentElement.setAttribute("data-theme", theme);
+    var btn = document.getElementById("themeToggle");
+    if (btn) {
+      btn.textContent = theme === "dark" ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", theme === "dark"
+        ? tr("light_mode", "Light mode") : tr("dark_mode", "Dark mode"));
+    }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content",
+      theme === "dark" ? "#141a13" : "#4e6e4a");
+  }
+  applyTheme();
 
   function getCart() {
     try { return JSON.parse(localStorage.getItem(KEY) || "[]"); }
@@ -21,6 +50,15 @@
     updateBadge();
   }
   function money(n) { return "$" + Number(n).toFixed(2); }
+
+  function addToCart(item) {
+    var cart = getCart();
+    var found = null;
+    cart.forEach(function (x) { if (x.id === item.id) found = x; });
+    if (found) found.qty += 1;
+    else { item.qty = 1; cart.push(item); }
+    setCart(cart);
+  }
 
   function updateBadge() {
     var n = 0;
@@ -35,6 +73,189 @@
       elM.style.display = n ? "flex" : "none";
       elM.textContent = n;
     }
+  }
+
+  /* --- wishlist (wave 2b): hearts on cards + product page, header
+     count, /wishlist page. No account needed (localStorage, like the
+     cart). Stored items carry the fields the JS card renderer needs. --- */
+  function getWish() {
+    try { return JSON.parse(localStorage.getItem(WISH_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function setWish(w) {
+    try { localStorage.setItem(WISH_KEY, JSON.stringify(w)); } catch (e) {}
+    updateWishBadge();
+    syncWishButtons();
+    renderWishlist();
+  }
+  function isWished(id) {
+    return getWish().some(function (x) { return x.id === id; });
+  }
+  function updateWishBadge() {
+    var n = getWish().length;
+    var el = document.getElementById("wishCountHead");
+    if (el) {
+      el.style.display = n ? "flex" : "none";
+      el.textContent = n;
+    }
+  }
+  function itemFromButton(btn) {
+    return {
+      id: btn.getAttribute("data-id"),
+      title: btn.getAttribute("data-title") || "",
+      price: parseFloat(btn.getAttribute("data-price")) || 0,
+      image: btn.getAttribute("data-image") || "",
+      category: btn.getAttribute("data-category") || "",
+      old: parseFloat(btn.getAttribute("data-old")) || null,
+      rating: parseFloat(btn.getAttribute("data-rating")) || null,
+      discount: parseInt(btn.getAttribute("data-discount") || "", 10) || null,
+      reviews: btn.getAttribute("data-reviews") || ""
+    };
+  }
+  function syncWishButtons() {
+    document.querySelectorAll("[data-wishlist-toggle]").forEach(function (btn) {
+      var on = isWished(btn.getAttribute("data-id"));
+      btn.classList.toggle("on", on);
+      if (btn.classList.contains("wish-page")) {
+        btn.textContent = (on ? "♥ " : "♡ ") + tr("wishlist", "Wishlist");
+      } else {
+        btn.textContent = on ? "♥" : "♡";
+      }
+      btn.setAttribute("aria-label", on
+        ? tr("wishlist_remove", "Remove from wishlist")
+        : tr("wishlist_add", "Add to wishlist"));
+    });
+  }
+
+  /* --- JS product cards (wishlist page + recently-viewed strip). --- */
+  function starsText(rating) {
+    var out = "";
+    var full = Math.floor(rating || 0);
+    for (var i = 0; i < 5; i++) out += i < full ? "★" : "☆";
+    return out;
+  }
+  function buildCard(it, showRemove) {
+    var card = document.createElement("article");
+    card.className = "card";
+    var imgBox = document.createElement("div");
+    imgBox.className = "img";
+    var link = document.createElement("a");
+    link.href = "/product/" + it.id;
+    var img = document.createElement("img");
+    img.src = it.image; img.alt = it.title; img.loading = "lazy";
+    link.appendChild(img);
+    imgBox.appendChild(link);
+    if (it.discount) {
+      var off = document.createElement("span");
+      off.className = "badge-off";
+      off.textContent = "-" + it.discount + "%";
+      imgBox.appendChild(off);
+    }
+    card.appendChild(imgBox);
+    var body = document.createElement("div");
+    body.className = "body";
+    if (it.category) {
+      var cat = document.createElement("div");
+      cat.className = "cat";
+      cat.textContent = it.category;
+      body.appendChild(cat);
+    }
+    var name = document.createElement("div");
+    name.className = "name";
+    var nameLink = document.createElement("a");
+    nameLink.href = "/product/" + it.id;
+    nameLink.textContent = it.title;
+    name.appendChild(nameLink);
+    body.appendChild(name);
+    if (it.rating) {
+      var stars = document.createElement("div");
+      stars.className = "stars";
+      var small = document.createElement("small");
+      small.textContent = " " + it.rating + (it.reviews ? " · " + it.reviews : "");
+      stars.textContent = starsText(it.rating);
+      stars.appendChild(small);
+      body.appendChild(stars);
+    }
+    var price = document.createElement("div");
+    price.className = "price";
+    price.textContent = money(it.price);
+    if (it.old && it.old > it.price) {
+      var old = document.createElement("span");
+      old.className = "old";
+      old.textContent = money(it.old);
+      price.appendChild(old);
+    }
+    body.appendChild(price);
+    var btns = document.createElement("div");
+    btns.className = "btns";
+    var det = document.createElement("a");
+    det.className = "btn ghost";
+    det.href = "/product/" + it.id;
+    det.textContent = tr("details", "Details");
+    var buy = document.createElement("a");
+    buy.className = "btn red";
+    buy.href = "/go/" + it.id;
+    buy.textContent = tr("buy_on", "Buy on AliExpress");
+    btns.appendChild(det);
+    btns.appendChild(buy);
+    if (showRemove) {
+      var rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "btn ghost";
+      rm.textContent = tr("remove", "Remove");
+      rm.addEventListener("click", function () {
+        setWish(getWish().filter(function (x) { return x.id !== it.id; }));
+      });
+      btns.appendChild(rm);
+    }
+    body.appendChild(btns);
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderWishlist() {
+    var grid = document.getElementById("wishGrid");
+    if (!grid) return;
+    var items = getWish();
+    var empty = document.getElementById("wishEmpty");
+    var count = document.getElementById("wishCountText");
+    if (count) {
+      count.textContent =
+        tr("wishlist_count", "%s items").replace("%s", items.length);
+    }
+    grid.innerHTML = "";
+    if (!items.length) {
+      if (empty) empty.style.display = "";
+      return;
+    }
+    if (empty) empty.style.display = "none";
+    items.forEach(function (it) { grid.appendChild(buildCard(it, true)); });
+  }
+
+  /* --- recently viewed (wave 2b): recorded on product pages, shown
+     as a strip on the homepage when there is at least one item. --- */
+  function getRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function recordView() {
+    var el = document.querySelector("[data-product-view]");
+    if (!el) return;
+    var item = itemFromButton(el);
+    var list = getRecent().filter(function (x) { return x.id !== item.id; });
+    list.unshift(item);
+    list = list.slice(0, 8);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function renderRecent() {
+    var section = document.getElementById("recentlyViewed");
+    if (!section) return;
+    var list = getRecent();
+    if (!list.length) return;
+    var grid = document.getElementById("recentGrid");
+    if (!grid) return;
+    list.forEach(function (it) { grid.appendChild(buildCard(it, false)); });
+    section.removeAttribute("hidden");
   }
 
   function renderCart() {
@@ -160,8 +381,21 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     updateBadge();
+    updateWishBadge();
+    syncWishButtons();
+    recordView();
+    renderRecent();
+    renderWishlist();
     registerServiceWorker();
     addPushOptIn();
+
+    var themeBtn = document.getElementById("themeToggle");
+    if (themeBtn) themeBtn.addEventListener("click", function () {
+      var next = currentTheme() === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      applyTheme();
+    });
+
     var cartBtn = document.getElementById("cartBtn");
     if (cartBtn) cartBtn.addEventListener("click", openDrawer);
     var cartBtnMobile = document.getElementById("cartBtnMobile");
@@ -173,23 +407,63 @@
 
     document.querySelectorAll("[data-add-to-cart]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var item = {
+        addToCart({
           id: btn.getAttribute("data-id"),
           title: btn.getAttribute("data-title"),
           price: parseFloat(btn.getAttribute("data-price")),
           image: btn.getAttribute("data-image") || ""
-        };
-        var cart = getCart();
-        var found = null;
-        cart.forEach(function (x) { if (x.id === item.id) found = x; });
-        if (found) found.qty += 1;
-        else { item.qty = 1; cart.push(item); }
-        setCart(cart);
+        });
         var original = btn.textContent;
         btn.textContent = tr("added", "Added to cart ✓");
         setTimeout(function () { btn.textContent = original; }, 1200);
       });
     });
+
+    document.querySelectorAll("[data-wishlist-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-id");
+        var wish = getWish();
+        if (isWished(id)) {
+          setWish(wish.filter(function (x) { return x.id !== id; }));
+        } else {
+          wish.push(itemFromButton(btn));
+          setWish(wish);
+        }
+      });
+    });
+
+    /* "Frequently bought together" bundle (wave 2b): live total for
+       the checked items, and "Add selected to cart". */
+    var bundleBox = document.getElementById("bundleList");
+    if (bundleBox) {
+      var totalEl = document.getElementById("bundleTotal");
+      var addBtn = document.getElementById("bundleAdd");
+      var updateBundleTotal = function () {
+        var total = 0;
+        bundleBox.querySelectorAll("input[data-bundle-price]:checked")
+          .forEach(function (cb) {
+            total += parseFloat(cb.getAttribute("data-bundle-price")) || 0;
+          });
+        if (totalEl) totalEl.textContent = money(total);
+      };
+      bundleBox.addEventListener("change", updateBundleTotal);
+      updateBundleTotal();
+      if (addBtn) addBtn.addEventListener("click", function () {
+        bundleBox.querySelectorAll("input[data-bundle-price]:checked")
+          .forEach(function (cb) {
+            addToCart({
+              id: cb.getAttribute("data-id"),
+              title: cb.getAttribute("data-title"),
+              price: parseFloat(cb.getAttribute("data-bundle-price")),
+              image: cb.getAttribute("data-image") || ""
+            });
+          });
+        var original = addBtn.textContent;
+        addBtn.textContent = tr("added", "Added to cart ✓");
+        setTimeout(function () { addBtn.textContent = original; }, 1200);
+      });
+    }
+
     document.querySelectorAll("[data-copy-link]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var url = btn.getAttribute("data-copy-link");

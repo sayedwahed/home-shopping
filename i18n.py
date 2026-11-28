@@ -630,6 +630,139 @@ STRINGS = {
         "es": "← Volver a la tienda",
         "ar": "العودة إلى المتجر →",
     },
+    # --- wave 2b: wishlist / best seller / rails / bundle / filters / dark mode / recently viewed ---
+    "view_deal": {
+        "en": "View deal →",
+        "fr": "Voir l'offre →",
+        "es": "Ver la oferta →",
+        "ar": "← شاهد العرض",
+    },
+    "wishlist": {
+        "en": "Wishlist",
+        "fr": "Liste de souhaits",
+        "es": "Lista de deseos",
+        "ar": "قائمة الأمنيات",
+    },
+    "wishlist_empty": {
+        "en": "Your wishlist is empty — tap the heart on any product to save it here.",
+        "fr": "Votre liste de souhaits est vide — touchez le cœur d'un produit pour l'enregistrer ici.",
+        "es": "Tu lista de deseos está vacía — toca el corazón de un producto para guardarlo aquí.",
+        "ar": "قائمة أمنياتك فارغة — اضغط على القلب في أي منتج لحفظه هنا.",
+    },
+    "wishlist_add": {
+        "en": "Add to wishlist",
+        "fr": "Ajouter aux favoris",
+        "es": "Añadir a la lista de deseos",
+        "ar": "أضف إلى قائمة الأمنيات",
+    },
+    "wishlist_remove": {
+        "en": "Remove from wishlist",
+        "fr": "Retirer de la liste de souhaits",
+        "es": "Quitar de la lista de deseos",
+        "ar": "أزل من قائمة الأمنيات",
+    },
+    "wishlist_count": {
+        "en": "%s items",
+        "fr": "%s articles",
+        "es": "%s artículos",
+        "ar": "%s منتجات",
+    },
+    "best_seller": {
+        "en": "Best Seller",
+        "fr": "Meilleure vente",
+        "es": "Más vendido",
+        "ar": "الأكثر مبيعاً",
+    },
+    "top_deals": {
+        "en": "Top Deals",
+        "fr": "Meilleures offres",
+        "es": "Mejores ofertas",
+        "ar": "أفضل العروض",
+    },
+    "top_deals_sub": {
+        "en": "Today's biggest discounts — real prices from AliExpress.",
+        "fr": "Les plus grosses réductions du jour — de vrais prix AliExpress.",
+        "es": "Los mayores descuentos de hoy — precios reales de AliExpress.",
+        "ar": "أكبر خصومات اليوم — أسعار حقيقية من علي إكسبريس.",
+    },
+    "under_10": {
+        "en": "Under $10",
+        "fr": "Moins de 10 $",
+        "es": "Menos de $10",
+        "ar": "أقل من 10$",
+    },
+    "under_10_sub": {
+        "en": "Great deals for under ten dollars.",
+        "fr": "De bonnes affaires à moins de dix dollars.",
+        "es": "Buenas ofertas por menos de diez dólares.",
+        "ar": "عروض رائعة بأقل من عشرة دولارات.",
+    },
+    "bundle_title": {
+        "en": "Frequently bought together",
+        "fr": "Souvent achetés ensemble",
+        "es": "Comprados juntos con frecuencia",
+        "ar": "غالباً ما تُشترى معاً",
+    },
+    "bundle_sub": {
+        "en": "Add them all to your cart — each item is bought on AliExpress.",
+        "fr": "Ajoutez-les tous au panier — chaque article s'achète sur AliExpress.",
+        "es": "Añádelos todos al carrito — cada artículo se compra en AliExpress.",
+        "ar": "أضفها كلها إلى السلة — كل منتج يُشترى على علي إكسبريس.",
+    },
+    "bundle_total": {
+        "en": "Total for selected",
+        "fr": "Total des articles sélectionnés",
+        "es": "Total de los seleccionados",
+        "ar": "الإجمالي للمحدد",
+    },
+    "bundle_add": {
+        "en": "Add selected to cart",
+        "fr": "Ajouter la sélection au panier",
+        "es": "Añadir seleccionados al carrito",
+        "ar": "أضف المحدد إلى السلة",
+    },
+    "bundle_this": {
+        "en": "This item",
+        "fr": "Cet article",
+        "es": "Este artículo",
+        "ar": "هذا المنتج",
+    },
+    "rating_min": {
+        "en": "Min rating",
+        "fr": "Note min",
+        "es": "Valoración mín.",
+        "ar": "أدنى تقييم",
+    },
+    "rating_any": {
+        "en": "Any rating",
+        "fr": "Toutes les notes",
+        "es": "Cualquier valoración",
+        "ar": "أي تقييم",
+    },
+    "deals_only": {
+        "en": "Deals only",
+        "fr": "Offres seulement",
+        "es": "Solo ofertas",
+        "ar": "العروض فقط",
+    },
+    "recently_viewed": {
+        "en": "Recently viewed",
+        "fr": "Vus récemment",
+        "es": "Vistos recientemente",
+        "ar": "شاهدته مؤخراً",
+    },
+    "dark_mode": {
+        "en": "Dark mode",
+        "fr": "Mode sombre",
+        "es": "Modo oscuro",
+        "ar": "الوضع الداكن",
+    },
+    "light_mode": {
+        "en": "Light mode",
+        "fr": "Mode clair",
+        "es": "Modo claro",
+        "ar": "الوضع الفاتح",
+    },
 }
 
 # Strings the client-side cart drawer needs (injected as window.HS_I18N).
@@ -641,6 +774,12 @@ JS_KEYS = (
     "copied",
     "enable_notif",
     "notif_on",
+    "wishlist_add",
+    "wishlist_remove",
+    "wishlist",
+    "wishlist_empty",
+    "wishlist_count",
+    "details",
 )
 JS_STRINGS = {
     "cart_empty": {
@@ -684,6 +823,42 @@ JS_STRINGS = {
         "fr": "Notifications activées ✓",
         "es": "Notificaciones activadas ✓",
         "ar": "تم تفعيل الإشعارات ✓",
+    },
+    "wishlist_add": {
+        "en": "Add to wishlist",
+        "fr": "Ajouter aux favoris",
+        "es": "Añadir a la lista de deseos",
+        "ar": "أضف إلى قائمة الأمنيات",
+    },
+    "wishlist_remove": {
+        "en": "Remove from wishlist",
+        "fr": "Retirer de la liste de souhaits",
+        "es": "Quitar de la lista de deseos",
+        "ar": "أزل من قائمة الأمنيات",
+    },
+    "wishlist": {
+        "en": "Wishlist",
+        "fr": "Liste de souhaits",
+        "es": "Lista de deseos",
+        "ar": "قائمة الأمنيات",
+    },
+    "wishlist_empty": {
+        "en": "Your wishlist is empty — tap the heart on any product to save it here.",
+        "fr": "Votre liste de souhaits est vide — touchez le cœur d'un produit pour l'enregistrer ici.",
+        "es": "Tu lista de deseos está vacía — toca el corazón de un producto para guardarlo aquí.",
+        "ar": "قائمة أمنياتك فارغة — اضغط على القلب في أي منتج لحفظه هنا.",
+    },
+    "wishlist_count": {
+        "en": "%s items",
+        "fr": "%s articles",
+        "es": "%s artículos",
+        "ar": "%s منتجات",
+    },
+    "details": {
+        "en": "Details",
+        "fr": "Détails",
+        "es": "Detalles",
+        "ar": "التفاصيل",
     },
 }
 
