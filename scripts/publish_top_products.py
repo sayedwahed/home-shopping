@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Publish the store's top new products to the Blogger blog.
+
+One post per product, top 3 new products a day (owner's decision
+2026-11-28). Runs in the daily find-products workflow, right after
+the finder merges new products into data/products.json.
+
+SELECTION:
+* Only products that have never been published (not in
+  data/blog_posts.json) are candidates.
+* Prefer products added TODAY (created_at date == today UTC),
+  ranked by the finder score (commission x discount x rating x
+  log10(1+sales) — see scripts/find_products.py). If nothing was
+  added today, take the newest never-published products instead.
+* A product WITHOUT an affiliate_url (s.click.aliexpress.com) is
+  skipped — it is never published and no link is ever invented.
+
+RANKING NOTE: data/products.json does not store a commission rate
+for the 3 launch products, and it stores a sales number only for
+products the finder added (see find_products.to_store_product).
+For products without a stored commission the score treats the
+commission factor as 1.0 (equal for all); sales fall back to the
+number parsed from the "Over N sold" note, else 0. The finder
+itself already ranks by the full score when it ADDS products, so
+this is only a re-rank of the same top set.
+
+TRACKING: data/blog_posts.json maps product_id ->
+{post_id, post_url, published_at}. It is written back after EVERY
+successful publish (so a later failure cannot lose a published
+post) and is committed by the workflow. NEVER re-publish a product
+already in this file.
+
+AUTH: Blogger API v3 writes need OAuth 2.0 — a plain API key can
+only read public data (see publishers/blogger.py for the official
+doc citation). Secrets come ONLY from the environment:
+  BLOGGER_CLIENT_ID, BLOGGER_CLIENT_SECRET,
+  BLOGGER_REFRESH_TOKEN, BLOGGER_BLOG_ID
+If any is missing the script exits 2 and publishes NOTHING (same
+convention as the finder). The refresh token is minted once with
+scripts/blogger_auth.py.
+
+Usage:
+    python scripts/publish_top_products.py [--dry-run] [--max 3]
+        --dry-run  print exactly what would be published (titles,
+                   URLs, labels) without any network call. Still
+                   requires the 4 env vars to be set (they may be
+                   dummy values — nothing is sent anywhere).
+        --max N    publish at most N products this run (default 3).
+"""
+
+import argparse
+import html
+import json
+import math
+import os
+import re
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+
+try:
+    from find_products import score as finder_score
+except Exception:  # noqa: BLE001 - fall back to a local copy of the formula
+    finder_score = None
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PRODUCTS_PATH = os.path.join(BASE_DIR, "data", "products.json")
+TRACKING_PATH = os.path.join(BASE_DIR, "data", "blog_posts.json")
+
+DEFAULT_MAX = 3
+# The 3 launch products predate created_at stamping; they were added
+# on the store's launch day. Missing created_at is treated as this
+# date (so they are "old", never "added today").
+LAUNCH_DATE = "2026-11-28"
+
+DISCLOSURE = ("This post contains affiliate links. We may earn a "
+              "commission at no extra cost to you.")
+
+REQUIRED_ENV = ["BLOGGER_CLIENT_ID", "BLOGGER_CLIENT_SECRET",
+                "BLOGGER_REFRESH_TOKEN", "BLOGGER_BLOG_ID"]
+
+
+def _local_score(candidate):
+    """Finder score formula (commission x discount x rating x log10).
+
+    Only used if find_products cannot be imported; identical formula.
+    """
+    commission = candidate.get("commission_rate") or 0
+    discount = candidate.get("discount") or 0
+    rating = candidate.get("rating") or 0
+    sales = candidate.get("sales") or 0
+    return commission * discount * rating * math.log10(1 + sales)
+
+
+def parse_sales(product):
+    """Sales count for a product: stored number, else the note, else 0."""
+    sales = product.get("sales")
+    if isinstance(sales, (int, float)) and sales > 0:
+        return int(sales)
+    for key in ("sales_note_en", "sales_note"):
+        note = product.get(key) or ""
+        match = re.search(r"([\d,]+)", str(note))
+        if match:
+            try:
+                return int(match.group(1).replace(",", ""))
+            except ValueError:
+                continue
+    return 0
+
+
+def discount_fraction(product):
+    """Discount as a 0-1 fraction: discount_percent, else from prices."""
+    percent = product.get("discount_percent")
+    if percent is not None:
+        try:
+            return float(percent) / 100.0
+        except (TypeError, ValueError):
+            pass
+    price = product.get("price_usd")
+    old = product.get("old_price_usd")
+    if price and old and old > price:
+        return (old - price) / old
+    return 0.0
+
+
+def product_score(product):
+    """Finder score for a store product (see RANKING NOTE above)."""
+    candidate = {
+        "commission_rate": product.get("commission_rate") or 1.0,
+        "discount": discount_fraction(product),
+        "rating": product.get("rating") or 0,
+        "sales": parse_sales(product),
+    }
+    if finder_score is not None:
+        return finder_score(candidate)
+    return _local_score(candidate)
+
+
+def created_date(product):
+    """YYYY-MM-DD the product was added (launch date if unstamped)."""
+    raw = (product.get("created_at") or "").strip()
+    if len(raw) >= 10 and raw[4] == "-" and raw[7] == "-":
+        return raw[:10]
+    return LAUNCH_DATE
+
+
+def select_products(products, published_ids, today, max_n):
+    """Top N never-published products: today's first, else the newest.
+
+    Returns a list of product dicts, ranked by finder score within
+    each group. Products without an affiliate link are skipped here
+    (they are never publishable).
+    """
+    candidates = [
+        p for p in products
+        if p.get("id") not in published_ids
+        and (p.get("affiliate_link") or "").strip().startswith(
+            "https://s.click.aliexpress.com/")
+    ]
+    today_added = [p for p in candidates
+                   if created_date(p) == today]
+    if today_added:
+        pool = sorted(today_added, key=product_score, reverse=True)
+    else:
+        pool = sorted(
+            candidates,
+            key=lambda p: (created_date(p), product_score(p)),
+            reverse=True)
+    return pool[:max_n]
+
+
+def money(value):
+    """$3.01 formatting (two decimals, no invented precision)."""
+    try:
+        return "$%.2f" % float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def build_post(product):
+    """(title, html_body, labels) for one product. No invented claims."""
+    name = (product.get("name_en") or product.get("name") or "").strip()
+    description = (product.get("description_en")
+                   or product.get("description") or "").strip()
+    if not description or description == name:
+        description = name
+    discount = discount_fraction(product)
+    discount_pct = round(discount * 100)
+    if discount_pct > 0:
+        title = "%s — %d%% Off on AliExpress" % (name, discount_pct)
+    else:
+        title = "%s on AliExpress" % name
+
+    parts = []
+    image = (product.get("image") or "").strip()
+    if image:
+        parts.append('<p><img src="%s" alt="%s" /></p>'
+                     % (html.escape(image, quote=True),
+                        html.escape(name, quote=True)))
+    parts.append("<p>%s</p>" % html.escape(description))
+    price = money(product.get("price_usd"))
+    old_price = money(product.get("old_price_usd"))
+    if price:
+        if old_price and discount_pct > 0:
+            parts.append("<p><strong>Price:</strong> %s (was %s, %d%% "
+                         "off)</p>" % (price, old_price, discount_pct))
+        else:
+            parts.append("<p><strong>Price:</strong> %s</p>" % price)
+    rating = product.get("rating")
+    if rating:
+        parts.append("<p><strong>Rating:</strong> %s</p>"
+                     % html.escape(str(rating)))
+    sales_note = (product.get("sales_note_en")
+                  or product.get("sales_note") or "").strip()
+    if sales_note:
+        parts.append("<p>%s</p>" % html.escape(sales_note))
+    parts.append('<p><a href="%s">Buy on AliExpress</a></p>'
+                 % html.escape(product["affiliate_link"], quote=True))
+    parts.append("<p>%s</p>" % DISCLOSURE)
+
+    category = (product.get("category_en") or product.get("category")
+                or "General").strip()
+    labels = [category, "Deals"]
+    return title, "\n".join(parts), labels
+
+
+def load_json(path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def save_tracking(tracking):
+    """Write data/blog_posts.json atomically (temp file + replace)."""
+    tmp_path = TRACKING_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(tracking, f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, TRACKING_PATH)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Publish the top new store products to Blogger.")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Print what would be published; no network.")
+    parser.add_argument("--max", type=int, default=DEFAULT_MAX,
+                        help="Max products to publish (default 3).")
+    args = parser.parse_args(argv)
+
+    missing = [name for name in REQUIRED_ENV if not os.environ.get(name)]
+    if missing:
+        print("ERROR: missing Blogger credentials: %s. Set them as "
+              "environment variables (GitHub secrets in the workflow); "
+              "nothing was published." % ", ".join(missing))
+        return 2
+
+    store_data = load_json(PRODUCTS_PATH, {})
+    products = store_data.get("products", [])
+    tracking = load_json(TRACKING_PATH, {})
+    published_ids = set(tracking.keys())
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    selected = select_products(products, published_ids, today, args.max)
+    skipped_no_link = [
+        p.get("id") for p in products
+        if p.get("id") not in published_ids
+        and not (p.get("affiliate_link") or "").strip().startswith(
+            "https://s.click.aliexpress.com/")]
+    for product_id in skipped_no_link:
+        print("  skipped %s: no affiliate link — never published."
+              % product_id)
+    if not selected:
+        print("Nothing new to publish "
+              "(%d product(s) in the store, %d already published)."
+              % (len(products), len(published_ids)))
+        return 0
+
+    print("Selected %d product(s) to publish "
+          "(today %s, cap %d):" % (len(selected), today, args.max))
+    posts = []
+    for product in selected:
+        title, body, labels = build_post(product)
+        posts.append((product, title, body, labels))
+        print("  - %s | %s | labels: %s"
+              % (product.get("id"), title, ", ".join(labels)))
+
+    if args.dry_run:
+        print("Dry run: nothing was published and no network call "
+              "was made.")
+        return 0
+
+    from publishers.registry import get_publisher
+
+    publisher = get_publisher("blogger")
+    published = 0
+    for product, title, body, labels in posts:
+        result = publisher.publish_draft(title, body, labels=labels,
+                                         dry_run=False)
+        if result.get("status") != "published":
+            print("ERROR publishing %s: %s Stopping — nothing "
+                  "further was published."
+                  % (product.get("id"), result.get("detail")))
+            return 2
+        tracking[product["id"]] = {
+            "post_id": result.get("post_id"),
+            "post_url": result.get("url"),
+            "published_at": datetime.now(timezone.utc).isoformat(),
+        }
+        save_tracking(tracking)
+        published += 1
+        print("  published %s -> %s"
+              % (product.get("id"), result.get("url")))
+    print("Published %d post(s) to the blog." % published)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

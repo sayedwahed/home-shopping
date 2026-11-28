@@ -6,7 +6,63 @@ from publishers.base import Publisher
 class BloggerPublisher(Publisher):
     name = "blogger"
     label = "Blogger"
-    required_env = ["BLOGGER_API_KEY", "BLOGGER_BLOG_ID"]
+    # NOTE: a plain BLOGGER_API_KEY was the old config here, but an API
+    # key can only READ public Blogger data — it can never insert a
+    # post. Writing requires OAuth 2.0 (see publishers/blogger.py for
+    # the doc citation). The four vars below are the refresh-token
+    # flow; the refresh token is minted once with
+    # scripts/blogger_auth.py and stored as a GitHub secret.
+    required_env = ["BLOGGER_CLIENT_ID", "BLOGGER_CLIENT_SECRET",
+                    "BLOGGER_REFRESH_TOKEN", "BLOGGER_BLOG_ID"]
+
+    def publish_draft(self, title, body, image_url=None, dry_run=True,
+                      labels=None):
+        """Publish (or dry-run) one Blogger post.
+
+        Unlike the base class, a live call IS supported here: the
+        owner enabled Blogger auto-publishing (top 3 new products a
+        day, 2026-11-28). Live publishing still requires all four
+        OAuth env vars and aborts with a clear error otherwise.
+        """
+        if not self.configured():
+            return {
+                "platform": self.name,
+                "status": "disabled",
+                "detail": "Missing credentials: %s"
+                % ", ".join(self.missing_env()),
+            }
+        if dry_run:
+            self._log_dry_run(title, body, image_url)
+            return {
+                "platform": self.name,
+                "status": "dry_run",
+                "detail": "Dry run only — nothing was published. "
+                          "Recorded in logs/publish_dry_run.jsonl.",
+            }
+        import os
+        from publishers.blogger import (
+            BloggerApiError, exchange_refresh_token, insert_post)
+        try:
+            access_token = exchange_refresh_token(
+                os.environ["BLOGGER_CLIENT_ID"],
+                os.environ["BLOGGER_CLIENT_SECRET"],
+                os.environ["BLOGGER_REFRESH_TOKEN"])
+            post_id, url = insert_post(
+                os.environ["BLOGGER_BLOG_ID"], access_token,
+                title, body, labels=labels)
+        except BloggerApiError as exc:
+            return {
+                "platform": self.name,
+                "status": "error",
+                "detail": str(exc),
+            }
+        return {
+            "platform": self.name,
+            "status": "published",
+            "detail": url,
+            "post_id": post_id,
+            "url": url,
+        }
 
 
 class PinterestPublisher(Publisher):

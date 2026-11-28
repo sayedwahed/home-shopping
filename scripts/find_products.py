@@ -373,8 +373,16 @@ def to_store_product(candidate, affiliate_link, used_ids):
     used_ids.add(product_id)
     category = candidate["category"] or "General"
     discount = candidate["discount"]
+    # Stamped so the Blogger auto-publisher can tell which products
+    # were added today (data/products.json is the pipeline's shared
+    # state; the store DB is not available in the workflow). sales
+    # and commission_rate are stored too so the publisher can re-rank
+    # with the same finder score.
     return {
         "id": product_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "sales": candidate["sales"],
+        "commission_rate": candidate["commission_rate"],
         "name_en": candidate["title"],
         "name": candidate["title"],
         "description_en": candidate["title"],
