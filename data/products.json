@@ -77,8 +77,8 @@
       "name": "1/4 Pcs Soft Thick Sanrio Kuromi Hand Towel Super Absorbent Coral Velvet Hanging Towel for Kitchen Bathroom Cute Home Decor",
       "description_en": "1/4 Pcs Soft Thick Sanrio Kuromi Hand Towel Super Absorbent Coral Velvet Hanging Towel for Kitchen Bathroom Cute Home Decor",
       "description": "1/4 Pcs Soft Thick Sanrio Kuromi Hand Towel Super Absorbent Coral Velvet Hanging Towel for Kitchen Bathroom Cute Home Decor",
-      "category_en": "Toys & Hobbies",
-      "category": "toys-&-hobbies",
+      "category_en": "Home",
+      "category": "home",
       "price_usd": 4.38,
       "old_price_usd": 10.32,
       "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sc2feb654fbf94a5b89740f64045c9760Z.jpg",
@@ -87,7 +87,8 @@
       "rating": 5.0,
       "sales_note_en": null,
       "sales_note": null,
-      "discount_percent": 57
+      "discount_percent": 57,
+      "category_ar": "المنزل"
     },
     {
       "id": "1pc-steel-windproof-clothespin-laundry-hanger-dryer-bra-towe",
@@ -98,8 +99,8 @@
       "name": "1PC Steel Windproof Clothespin Laundry Hanger Dryer Bra Towel Rack Airer Peg Hook Drying Sock - Multi-Functional Home Garden",
       "description_en": "1PC Steel Windproof Clothespin Laundry Hanger Dryer Bra Towel Rack Airer Peg Hook Drying Sock - Multi-Functional Home Garden",
       "description": "1PC Steel Windproof Clothespin Laundry Hanger Dryer Bra Towel Rack Airer Peg Hook Drying Sock - Multi-Functional Home Garden",
-      "category_en": "Home & Garden",
-      "category": "home-&-garden",
+      "category_en": "Home",
+      "category": "home",
       "price_usd": 8.95,
       "old_price_usd": 20.69,
       "image": "https://ae-pic-a1.aliexpress-media.com/kf/S66c996e503af4d1c86d63cb4fb312346B.jpg",
@@ -108,7 +109,8 @@
       "rating": 4.5,
       "sales_note_en": null,
       "sales_note": null,
-      "discount_percent": 56
+      "discount_percent": 56,
+      "category_ar": "المنزل"
     },
     {
       "id": "magnetic-car-phone-holder-universal-car-phone-stand-for-ipho",
@@ -119,8 +121,8 @@
       "name": "Magnetic Car Phone Holder Universal Car Phone Stand for iPhone Xiaomi Huawei Samsung Dashboard Wall Mounted Car Magnet Sticker",
       "description_en": "Magnetic Car Phone Holder Universal Car Phone Stand for iPhone Xiaomi Huawei Samsung Dashboard Wall Mounted Car Magnet Sticker",
       "description": "Magnetic Car Phone Holder Universal Car Phone Stand for iPhone Xiaomi Huawei Samsung Dashboard Wall Mounted Car Magnet Sticker",
-      "category_en": "Phones & Telecommunications Accessories",
-      "category": "phones-&-telecommunications-accessories",
+      "category_en": "Car Accessories",
+      "category": "car-accessories",
       "price_usd": 1.87,
       "old_price_usd": 4.19,
       "image": "https://ae-pic-a1.aliexpress-media.com/kf/S21cb3a49715b484f96ab7884d3b27d863.jpg",
@@ -129,7 +131,8 @@
       "rating": 4.9,
       "sales_note_en": null,
       "sales_note": null,
-      "discount_percent": 55
+      "discount_percent": 55,
+      "category_ar": "إكسسوارات السيارات"
     },
     {
       "id": "men-s-new-eva-hollow-out-soft-thick-soled-comfortable-functi",
@@ -150,7 +153,8 @@
       "rating": 4.5,
       "sales_note_en": null,
       "sales_note": null,
-      "discount_percent": 57
+      "discount_percent": 57,
+      "category_ar": "أحذية"
     }
   ],
   "store": "Home Shopping",

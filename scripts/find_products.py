@@ -54,7 +54,9 @@ API_URL = "https://api-sg.aliexpress.com/sync"
 # --- Filters (tune these constants to change what qualifies) ---------------
 MIN_RATING = 4.5          # 5-star scale
 MIN_ORDERS = 100          # minimum sales volume (orders)
-MIN_COMMISSION_RATE = 0.05  # 5% — AliExpress reports this as 0.05 or "5%"
+MIN_COMMISSION_RATE = 0.03  # 3% — AliExpress reports this as 0.03 or "3%"
+# NOTE (Sayed, 2026-11-29): 3% is a TEMPORARY week-1 setting to reach
+# 50 products/day; the floor goes back to 5% on 2026-12-06.
 MIN_DISCOUNT = 0.20       # 20% off the original price
 MAX_PER_RUN = 50          # default cap of products added per --add run
 SLEEP_BETWEEN_CALLS = 0.6  # seconds, to respect API rate limits
@@ -63,7 +65,8 @@ SLEEP_BETWEEN_CALLS = 0.6  # seconds, to respect API rate limits
 # Broad coverage across the store's categories: electronics, home,
 # kitchen, phone accessories, fashion, fitness, beauty, car, toys,
 # sports, baby, pet, office, garden. Filters are NOT loosened here —
-# rating >= 4.5, orders >= 100, commission >= 5%, discount >= 20%.
+# rating >= 4.5, orders >= 100, commission >= 3% (temporary week-1
+# setting, back to 5% on 2026-12-06), discount >= 20%.
 # First live run (2026-11-29): 10 keywords x 2 pages yielded only 4
 # qualifying products, so coverage was expanded ~4x instead.
 KEYWORDS = [
@@ -83,6 +86,74 @@ KEYWORDS = [
 PAGES_PER_KEYWORD = 3
 PAGE_SIZE = 20
 HOT_PAGES = 4  # pages of aliexpress.affiliate.hotproduct.query
+
+# Keyword -> store category. AliExpress's own first-level category is
+# unreliable for storefront browsing (a kitchen towel once arrived as
+# "Toys & Hobbies"), so a product found through a keyword search takes
+# its category from the keyword; hot-list products keep the API
+# category, normalised through ALIEXPRESS_CATEGORY_MAP below.
+KEYWORD_CATEGORIES = {
+    "electronics": "Electronics",
+    "smart home": "Home",
+    "led lights": "Electronics",
+    "wireless earbuds": "Electronics",
+    "smart watch": "Electronics",
+    "power bank": "Electronics",
+    "home gadgets": "Home",
+    "kitchen gadgets": "Home",
+    "home decor": "Home",
+    "kitchen tools": "Home",
+    "home storage": "Home",
+    "phone accessories": "Phone Accessories",
+    "phone case": "Phone Accessories",
+    "fashion": "Fashion",
+    "men's fashion": "Fashion",
+    "women's fashion": "Fashion",
+    "jewelry": "Fashion",
+    "watches": "Fashion",
+    "sunglasses": "Fashion",
+    "fitness": "Sports",
+    "beauty": "Beauty",
+    "skincare": "Beauty",
+    "car accessories": "Car Accessories",
+    "toys": "Toys",
+    "sports": "Sports",
+    "outdoor": "Sports",
+    "baby": "Baby",
+    "pet supplies": "Pet Supplies",
+    "office supplies": "Office",
+    "garden": "Home",
+}
+
+# AliExpress first-level category name -> store category, used only for
+# hot-list products (which have no search keyword).
+ALIEXPRESS_CATEGORY_MAP = {
+    "Home & Garden": "Home",
+    "Home Improvement": "Home",
+    "Furniture": "Home",
+    "Tools": "Home",
+    "Phones & Telecommunications": "Phone Accessories",
+    "Phones & Telecommunications Accessories": "Phone Accessories",
+    "Consumer Electronics": "Electronics",
+    "Lights & Lighting": "Electronics",
+    "Security & Protection": "Electronics",
+    "Electronic Components & Supplies": "Electronics",
+    "Beauty & Health": "Beauty",
+    "Automobiles & Motorcycles": "Car Accessories",
+    "Toys & Hobbies": "Toys",
+    "Sports & Entertainment": "Sports",
+    "Mother & Kids": "Baby",
+    "Pet Products": "Pet Supplies",
+    "Office & School Supplies": "Office",
+    "Computer & Office": "Office",
+    "Shoes": "Shoes",
+    "Jewelry & Accessories": "Fashion",
+    "Watches": "Fashion",
+    "Luggage & Bags": "Fashion",
+    "Apparel Accessories": "Fashion",
+    "Men's Clothing": "Fashion",
+    "Women's Clothing": "Fashion",
+}
 
 FIELDS = (
     "product_id,product_title,product_main_image_url,"
@@ -233,6 +304,31 @@ def normalise_candidate(raw):
     }
 
 
+def _slugify_category(name):
+    """Store category slug: lowercase, spaces -> hyphens."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug or "general"
+
+
+def resolve_category(candidate):
+    """Store category (human name) for a candidate. Never empty.
+
+    Keyword search wins over the API's own category (the API once
+    filed a kitchen towel under "Toys & Hobbies"); hot-list products
+    use the API category normalised through ALIEXPRESS_CATEGORY_MAP;
+    anything unknown becomes "General".
+    """
+    keyword = candidate.get("_keyword")
+    if keyword and keyword in KEYWORD_CATEGORIES:
+        return KEYWORD_CATEGORIES[keyword]
+    api_category = (candidate.get("category") or "").strip()
+    if api_category in ALIEXPRESS_CATEGORY_MAP:
+        return ALIEXPRESS_CATEGORY_MAP[api_category]
+    if api_category:
+        return api_category
+    return "General"
+
+
 def score(candidate):
     """Rank key: commission x discount x rating x sales volume.
 
@@ -321,7 +417,15 @@ def fetch_candidates(app_key, app_secret, tracking_id):
                     {"keywords": keyword, "page_no": page,
                      "page_size": PAGE_SIZE}):
                 if cand:
-                    seen.setdefault(cand["aliexpress_item_id"], cand)
+                    # First keyword wins for categorisation; a product
+                    # already seen via the hot list gains the keyword
+                    # too so it still gets a real store category.
+                    existing = seen.get(cand["aliexpress_item_id"])
+                    if existing is None:
+                        cand["_keyword"] = keyword
+                        seen[cand["aliexpress_item_id"]] = cand
+                    elif not existing.get("_keyword"):
+                        existing["_keyword"] = keyword
             time.sleep(SLEEP_BETWEEN_CALLS)
 
     return list(seen.values()), errors
@@ -387,7 +491,7 @@ def to_store_product(candidate, affiliate_link, used_ids):
                                       candidate["aliexpress_item_id"]), suffix)
         suffix += 1
     used_ids.add(product_id)
-    category = candidate["category"] or "General"
+    category = resolve_category(candidate)
     discount = candidate["discount"]
     # Stamped so the Blogger auto-publisher can tell which products
     # were added today (data/products.json is the pipeline's shared
@@ -404,7 +508,7 @@ def to_store_product(candidate, affiliate_link, used_ids):
         "description_en": candidate["title"],
         "description": candidate["title"],
         "category_en": category,
-        "category": category.lower().replace(" ", "-"),
+        "category": _slugify_category(category),
         "price_usd": candidate["price_usd"],
         "old_price_usd": candidate["old_price_usd"],
         "image": candidate["image"],

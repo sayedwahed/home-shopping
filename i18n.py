@@ -37,6 +37,29 @@ CATEGORIES = {
         "fr": "Mode", "es": "Moda", "ar": "موضة"},
     "Gaming": {
         "fr": "Jeux vidéo", "es": "Videojuegos", "ar": "ألعاب"},
+    "Home": {
+        "fr": "Maison", "es": "Hogar", "ar": "المنزل"},
+    "Phone Accessories": {
+        "fr": "Accessoires de téléphone", "es": "Accesorios de teléfono",
+        "ar": "إكسسوارات الهواتف"},
+    "Sports": {
+        "fr": "Sport", "es": "Deportes", "ar": "رياضة"},
+    "Beauty": {
+        "fr": "Beauté", "es": "Belleza", "ar": "الجمال"},
+    "Car Accessories": {
+        "fr": "Accessoires auto", "es": "Accesorios para auto",
+        "ar": "إكسسوارات السيارات"},
+    "Toys": {
+        "fr": "Jouets", "es": "Juguetes", "ar": "ألعاب وهوايات"},
+    "Baby": {
+        "fr": "Bébé", "es": "Bebé", "ar": "الأطفال"},
+    "Pet Supplies": {
+        "fr": "Animalerie", "es": "Mascotas",
+        "ar": "مستلزمات الحيوانات"},
+    "Office": {
+        "fr": "Bureau", "es": "Oficina", "ar": "المكتب"},
+    "Shoes": {
+        "fr": "Chaussures", "es": "Calzado", "ar": "أحذية"},
 }
 
 STRINGS = {
