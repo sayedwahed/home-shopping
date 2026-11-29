@@ -24,6 +24,17 @@ the destination to the image URL and earns no commission (learned
 2026-11-29). That is why the API, not the web UI, is the route for
 automatic publishing.
 
+Updating a pin:
+    PATCH https://api.pinterest.com/v5/pins/{pin_id}
+    {"title": ..., "description": ...}
+Pinterest lets you change a pin's title, description and board
+after creation — but NEVER its link or its image. That is exactly
+what the price sync needs: pins live for months/years while
+AliExpress prices move, so scripts/sync_pin_prices.py re-renders
+the title/description from the CURRENT store price and PATCHes
+them. The pin keeps its original destination link and image, so
+the affiliate commission path is untouched.
+
 Access levels (playbook section 11): every new developer app starts
 on Trial access — 1,000 requests/day, 300 writes/day, but pins are
 sandbox entities visible only to our own account (building/testing
@@ -35,8 +46,7 @@ property of the app/token, not of this code.
 Secrets come ONLY from the environment, never from files:
     PINTEREST_ACCESS_TOKEN, PINTEREST_BOARD_ID
 The one-time OAuth setup that mints tokens (mirroring
-scripts/blogger_auth.py) is not part of this module yet — it is
-written once Standard access is granted.
+scripts/blogger_auth.py) is scripts/pinterest_auth.py.
 
 Standard library only — no new dependencies (the GitHub Actions
 workflow does not pip-install requirements).
@@ -85,6 +95,32 @@ def _post_json(url, payload, headers=None, timeout=TIMEOUT):
     """
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(url, data=data, method="POST")
+    request.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        request.add_header(key, value)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            body = json.loads(exc.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001 - fall back to the HTTP reason
+            raise PinterestApiError(exc.reason, status=exc.code) from exc
+        message = body.get("message") or str(body) or exc.reason
+        raise PinterestApiError(message, status=exc.code) from exc
+    except urllib.error.URLError as exc:
+        raise PinterestApiError("network error: %s" % exc.reason) from exc
+
+
+def _patch_json(url, payload, headers=None, timeout=TIMEOUT):
+    """PATCH a JSON body, return the parsed JSON response.
+
+    Same error handling as _post_json: PinterestApiError with
+    Pinterest's exact error message on any non-2xx response or
+    transport failure.
+    """
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, data=data, method="PATCH")
     request.add_header("Content-Type", "application/json")
     for key, value in (headers or {}).items():
         request.add_header(key, value)
@@ -206,3 +242,32 @@ def create_pin(access_token, board_id, title, description, link,
         raise PinterestApiError(
             "create pin returned no id: %s" % result)
     return pin_id, "https://www.pinterest.com/pin/%s/" % pin_id
+
+
+def update_pin(access_token, pin_id, title, description, timeout=TIMEOUT):
+    """Update one pin's title and description. Returns the pin id.
+
+    PATCH https://api.pinterest.com/v5/pins/{pin_id} with ONLY
+    {"title": ..., "description": ...}. Pinterest does NOT allow
+    changing a pin's link or image after creation — this function
+    never sends them, so the pin keeps its original affiliate
+    destination and image. Same validation and error handling as
+    create_pin (400 bad request, 401 expired/invalid token, 429
+    rate limit, all as PinterestApiError with the exact message).
+    """
+    if not title or len(title) > MAX_TITLE:
+        raise PinterestApiError(
+            "title must be 1-%d characters (got %d)"
+            % (MAX_TITLE, len(title or "")))
+    if description is None or len(description) > MAX_DESCRIPTION:
+        raise PinterestApiError(
+            "description must be at most %d characters (got %d)"
+            % (MAX_DESCRIPTION, len(description or "")))
+    payload = {"title": title, "description": description}
+    result = _patch_json(
+        "%s/pins/%s" % (API_BASE, pin_id),
+        payload,
+        headers={"Authorization": "Bearer %s" % access_token},
+        timeout=timeout,
+    )
+    return result.get("id") or str(pin_id)
