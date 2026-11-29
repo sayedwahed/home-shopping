@@ -1,0 +1,41 @@
+# Daily price + seller-video refresh (companion to the product finder).
+#
+# Runs scripts/refresh_prices.py --json: refreshes price_usd, old_price_usd,
+# image, rating and video_url for the products already in data/products.json
+# from the AliExpress Affiliate API. Never adds products, never invents
+# data, never touches affiliate links. The change is committed back; the
+# live stores pick it up when the DB is re-seeded from products.json.
+# Runs at 06:00 UTC, before the 07:00 finder, so new products are found
+# after prices are fresh. Needs the three AliExpress secrets (already set).
+
+name: Refresh prices (daily)
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # daily 06:00 UTC, before the finder
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh prices + seller videos (products.json)
+        env:
+          ALIEXPRESS_APP_KEY: ${{ secrets.ALIEXPRESS_APP_KEY }}
+          ALIEXPRESS_APP_SECRET: ${{ secrets.ALIEXPRESS_APP_SECRET }}
+          ALIEXPRESS_TRACKING_ID: ${{ secrets.ALIEXPRESS_TRACKING_ID }}
+        run: python scripts/refresh_prices.py --json
+      - name: Commit refreshed catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/products.json
+          git diff --cached --quiet || git commit -m "chore: refresh prices + seller videos (AliExpress API)"
+          git push
