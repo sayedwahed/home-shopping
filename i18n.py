@@ -1040,11 +1040,16 @@ def resolve_locale(request):
     return "en", None
 
 
-def lang_urls(request):
+def lang_urls(request, base_url=None):
     """{code: current URL with ?lang=code} for the header switcher.
 
     Keeps the current path and query string, only (re)setting lang, so
     switching language never loses a search, filter or page.
+
+    When `base_url` is given, the scheme+host of every URL is replaced
+    with it (used for hreflang: the PythonAnywhere mirror's language
+    variants point at the canonical Vercel store, like its canonical
+    link does). Without it the URLs keep the request's own host.
     """
     urls = {}
     try:
@@ -1052,11 +1057,22 @@ def lang_urls(request):
         query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
     except Exception:
         return {code: "?lang=" + code for code in SUPPORTED}
+    override = None
+    if base_url:
+        try:
+            override = urllib.parse.urlparse(base_url)
+        except Exception:
+            override = None
     for code in SUPPORTED:
         kept = [(k, v) for k, v in query if k != "lang"]
         kept.append(("lang", code))
-        urls[code] = urllib.parse.urlunparse(
+        url = urllib.parse.urlunparse(
             parsed._replace(query=urllib.parse.urlencode(kept)))
+        if override:
+            u = urllib.parse.urlparse(url)
+            url = urllib.parse.urlunparse(
+                u._replace(scheme=override.scheme, netloc=override.netloc))
+        urls[code] = url
     return urls
 
 

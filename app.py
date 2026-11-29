@@ -43,6 +43,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from xml.sax.saxutils import escape as xml_escape
 
 from flask import (
     Flask,
@@ -67,6 +68,7 @@ import mail as mail_mod
 import pricing as pricing_mod
 import push as push_mod
 import security
+import seo as seo_mod
 from publishers.registry import get_publisher, status_list as publisher_status
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -203,11 +205,14 @@ def create_app():
             "vapid_public_key": os.environ.get("VAPID_PUBLIC_KEY", ""),
             # i18n: t('key') in templates, current language + direction,
             # the header switcher data, and translated category names.
+            # lang_urls are built on the canonical base, so the hreflang
+            # tags on the PythonAnywhere mirror point at the Vercel
+            # store's language variants, like its canonical link does.
             "lang": lang,
             "lang_dir": i18n_mod.dir_of(lang),
             "t": lambda key: i18n_mod.t(lang, key),
             "languages": i18n_mod.LANGUAGES,
-            "lang_urls": i18n_mod.lang_urls(request),
+            "lang_urls": i18n_mod.lang_urls(request, _canonical_base()),
             "cat_label": lambda c: i18n_mod.category_label(c, lang),
             "js_i18n": i18n_mod.js_strings(lang),
         }
@@ -469,6 +474,10 @@ def create_app():
             is_new=product["id"] in new_ids,
             bundle=bundle,
             best_seller_id=_best_seller_id(all_products),
+            # SEO: short <title> (~60 chars) + a real meta description
+            # built from real product data only (see seo.py).
+            seo_title=seo_mod.short_title(product["title"]),
+            seo_description=seo_mod.product_meta_description(product),
         )
 
     @app.route("/wishlist")
@@ -540,18 +549,39 @@ def create_app():
 
     @app.route("/sitemap.xml")
     def sitemap():
+        # <lastmod> comes ONLY from the DB's per-product created_at
+        # (the real date the product first entered the store — the seed
+        # preserves it, the finder stamps new products). A product
+        # without a usable date gets no <lastmod>, never a fake one.
+        # <image:image> carries the product's real main image only.
         products = store_db.get_all_products(g.db)
         base = _base_url()
+        latest = None
+        for p in products:
+            d = seo_mod.sitemap_date(p["created_at"])
+            if d and (latest is None or d > latest):
+                latest = d
         xml = ['<?xml version="1.0" encoding="UTF-8"?>',
-               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-        xml.append("<url><loc>%s/</loc></url>" % base)
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+               ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
+        home = "<url><loc>%s/</loc>" % base
+        if latest:
+            # The homepage genuinely changes whenever a product is added.
+            home += "<lastmod>%s</lastmod>" % latest
+        xml.append(home + "</url>")
         xml.append("<url><loc>%s/about</loc></url>" % base)
         xml.append("<url><loc>%s/privacy</loc></url>" % base)
         for p in products:
-            xml.append(
-                "<url><loc>%s%s</loc></url>"
-                % (base, url_for("product_page", product_id=p["id"]))
-            )
+            entry = ("<url><loc>%s%s</loc>"
+                     % (base, url_for("product_page", product_id=p["id"])))
+            d = seo_mod.sitemap_date(p["created_at"])
+            if d:
+                entry += "<lastmod>%s</lastmod>" % d
+            img = p["image_url"]
+            if img:
+                entry += ("<image:image><image:loc>%s</image:loc>"
+                          "</image:image>" % xml_escape(img))
+            xml.append(entry + "</url>")
         xml.append("</urlset>")
         return "\n".join(xml), 200, {"Content-Type": "application/xml"}
 

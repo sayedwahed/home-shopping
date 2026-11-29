@@ -144,11 +144,18 @@ def _og_url_of(html):
     return m.group(1)
 
 
-def _json_ld(html):
-    m = re.search(
-        r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
-    assert m, "no JSON-LD block in page"
-    return json.loads(m.group(1))
+def _json_ld(html, want=None):
+    # The homepage now carries a WebSite block (head) before the
+    # ItemList block (body), so select by @type instead of assuming
+    # the first JSON-LD block is the one wanted.
+    for m in re.finditer(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+        data = json.loads(m.group(1))
+        if want is None or data.get("@type") == want:
+            return data
+    raise AssertionError(
+        "no JSON-LD block%s in page"
+        % (" of type %s" % want if want else ""))
 
 
 def _worker_render_home(base_url, expect_base):
@@ -162,7 +169,7 @@ def _worker_render_home(base_url, expect_base):
         "canonical %r" % _canonical_of(html)
     assert _og_url_of(html) == expect_base + "/", \
         "og:url %r" % _og_url_of(html)
-    data = _json_ld(html)
+    data = _json_ld(html, "ItemList")
     assert data["@type"] == "ItemList", data.get("@type")
     assert data["url"] == expect_base + "/", "ItemList url %r" % data["url"]
     first = data["itemListElement"][0]
@@ -187,7 +194,7 @@ def _worker_render_product(base_url, expect_base):
     want = expect_base + "/product/" + product_id
     assert _canonical_of(html) == want, "canonical %r" % _canonical_of(html)
     assert _og_url_of(html) == want, "og:url %r" % _og_url_of(html)
-    data = _json_ld(html)
+    data = _json_ld(html, "Product")
     assert data["@type"] == "Product", data.get("@type")
     assert data["offers"]["url"] == want, \
         "offers url %r" % data["offers"]["url"]

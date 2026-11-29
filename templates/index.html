@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 {% from "_product_card.html" import product_card with context %}
 
+{% block head_extra %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Home Shopping",
+  "url": "{{ canonical_base }}/",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {"@type": "EntryPoint", "urlTemplate": "{{ canonical_base }}/?q={search_term_string}"},
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <section class="hero"><div class="hero-in">
   <div class="hero-eyebrow">{{ t('hero_eyebrow') }}</div>

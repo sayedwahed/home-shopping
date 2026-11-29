@@ -7,6 +7,10 @@
 <meta name="description" content="{% block meta_desc %}{{ t('site_desc') }}{% endblock %}">
 <meta name="google-site-verification" content="YhbvBLzwXMcWhKFOafuawg_7UQ_XNeyHpkplM9VAkHo">
 <link rel="canonical" href="{{ canonical_base }}{{ request.path }}">
+{% for code, url in lang_urls.items() %}
+<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+{% endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ lang_urls['en'] }}">
 <meta property="og:type" content="{% block og_type %}website{% endblock %}">
 <meta property="og:site_name" content="Home Shopping">
 <meta property="og:title" content="{% block og_title %}Home Shopping | Selected AliExpress Products{% endblock %}">

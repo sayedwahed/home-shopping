@@ -1,0 +1,86 @@
+"""Small pure SEO helpers (stdlib only, no Flask/DB imports).
+
+Used by the Flask storefront for short product titles, real meta
+descriptions and sitemap dates. Every value comes from real product
+data — nothing is invented: a price, discount or rating appears only
+when the product actually has one, and a date appears only when the
+product actually carries one.
+"""
+
+import re
+from datetime import datetime
+
+_TITLE_LIMIT = 45
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def short_title(title, limit=_TITLE_LIMIT):
+    """Truncate a product title at a word boundary to at most `limit` chars.
+
+    Short titles are returned unchanged. Long ones are cut at the last
+    space before the limit and end with "..." — never mid-word, never
+    longer than `limit` characters.
+    """
+    title = (title or "").strip()
+    if len(title) <= limit:
+        return title
+    head = title[:limit - 3]
+    if " " in head:
+        head = head.rsplit(" ", 1)[0]
+    return head + "..."
+
+
+def product_meta_description(product):
+    """One-sentence meta description from real product data only.
+
+    Short name + sale price + discount % (only when the product really
+    has one) + rating (only when it really has one). Example:
+    "Fountain Pen Filler Ink Pen Syringe — $1.88 (58% off) on
+    AliExpress, rated 4.9/5. Top deal from Home Shopping."
+    """
+    product = product or {}
+    name = short_title(product.get("title") or product.get("name") or "")
+    price = product.get("price_usd")
+    discount = product.get("discount_percent") or 0
+    rating = product.get("rating")
+    sentence = name
+    if price is not None:
+        try:
+            sentence += " — $%.2f" % float(price)
+        except (TypeError, ValueError):
+            pass
+        else:
+            if discount:
+                try:
+                    sentence += " (%d%% off)" % int(discount)
+                except (TypeError, ValueError):
+                    pass
+            sentence += " on AliExpress"
+            if rating:
+                try:
+                    sentence += ", rated %g/5" % float(rating)
+                except (TypeError, ValueError):
+                    pass
+    sentence += ". Top deal from Home Shopping."
+    return sentence
+
+
+def sitemap_date(value):
+    """YYYY-MM-DD from an ISO created_at value, or None when absent/invalid.
+
+    Accepts full ISO timestamps ("2026-11-29T07:27:48+00:00",
+    "2026-11-28T00:00:00Z") and plain dates ("2026-11-29"). Anything
+    else — None, empty, garbage — returns None so the caller omits
+    <lastmod> instead of emitting a fake date.
+    """
+    if not value or not isinstance(value, str):
+        return None
+    head = value.strip()[:10]
+    if not _DATE_RE.match(head):
+        return None
+    try:
+        # Rejects impossible dates ("2026-13-40") that match the shape.
+        datetime.strptime(head, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return head
