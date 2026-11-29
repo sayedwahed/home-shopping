@@ -284,3 +284,17 @@ html[data-theme="dark"] .badge-best{background:#e8a13a;color:#22301f}
 [dir="rtl"] .wish-btn{right:auto;left:10px}
 [dir="rtl"] .badge-best.inline{margin-left:0;margin-right:8px}
 [dir="rtl"] .wish-btn-head .n{left:auto;right:-7px}
+
+/* --- product video + animated showcase (product page only) ---------- */
+/* The seller's video plays from the AliExpress CDN (see CSP media-src
+   in app.py); the showcase is a browser-side Ken Burns slideshow over
+   the product's OWN images — no video file is hosted anywhere. */
+.pd .pimg video.pvideo{width:100%;display:block;background:#000}
+.media-label{font-size:12px;color:var(--muted);padding:8px 12px}
+.showcase{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--img-bg)}
+.show-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease,transform 5.5s ease;transform:scale(1)}
+.show-frame.on{opacity:1;transform:scale(1.12)}
+.show-chip{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:15px;padding:6px 12px;border-radius:999px}
+.showcase .media-label{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff}
+[dir="rtl"] .show-chip{left:auto;right:12px}
+[dir="rtl"] .showcase .media-label{right:auto;left:10px}

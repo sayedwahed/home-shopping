@@ -39,6 +39,7 @@ with SameSite=Lax. Admin sessions are signed; "Remember me" lasts 14 days.
 
 import csv
 import io
+import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
@@ -110,6 +111,9 @@ def create_app():
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "img-src 'self' https://ae-pic-a1.aliexpress-media.com data:; "
+            "media-src 'self' https://video.aliexpress-media.com "
+            "https://gv-vod-cdn.aliexpress-media.com "
+            "https://ae01.alicdn.com; "
             "style-src 'self'; script-src 'self'; "
             "font-src 'self'; object-src 'none'; "
             "base-uri 'self'; frame-ancestors 'none'"
@@ -174,6 +178,27 @@ def create_app():
             # note keeps the same Western digits, but the English note
             # is the canonical source. None when there is no note.
             d["sales_count"] = _parse_sales_number(d.get("reviews"))
+            # Gallery for the product-page showcase: stored in the DB as
+            # a JSON list (main image first); fall back to the single
+            # main image, or [] when the product has no image at all.
+            # The template renders a Ken Burns slideshow over this list
+            # when the seller provided no video.
+            gallery = []
+            raw_images = d.get("images")
+            if isinstance(raw_images, str):
+                try:
+                    parsed = json.loads(raw_images)
+                    if isinstance(parsed, list):
+                        gallery = [u for u in parsed
+                                   if isinstance(u, str) and u]
+                except (ValueError, TypeError):
+                    gallery = []
+            elif isinstance(raw_images, list):
+                gallery = [u for u in raw_images
+                           if isinstance(u, str) and u]
+            if not gallery and d.get("image_url"):
+                gallery = [d["image_url"]]
+            d["images"] = gallery
             # Localize product content for the visitor's language
             # (Arabic fields when present; FR/ES fall back to English).
             i18n_mod.localize_product(d, getattr(g, "lang", "en"))

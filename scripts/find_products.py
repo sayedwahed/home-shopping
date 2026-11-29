@@ -169,6 +169,7 @@ ALIEXPRESS_CATEGORY_MAP = {
 
 FIELDS = (
     "product_id,product_title,product_main_image_url,"
+    "product_video_url,product_small_image_urls,"
     "target_sale_price,target_original_price,discount,evaluate_rate,"
     "lastest_volume,commission_rate,shop_id,"
     "first_level_category_name,second_level_category_name"
@@ -274,6 +275,54 @@ def normalise_rate(raw):
     return value
 
 
+def valid_video_url(url):
+    """Seller video URL from the API, or None.
+
+    AliExpress sometimes puts a *poster image* in product_video_url,
+    and real video URLs can carry a temporary auth_key that later
+    expires, so only accept https URLs whose path ends in .mp4 (a
+    query string is allowed — the auth key is needed for playback).
+    Anything else is treated as "no video": the storefront falls back
+    to the image showcase instead of showing a broken player.
+    """
+    if not url:
+        return None
+    url = str(url).strip()
+    if not url:
+        return None
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        return None
+    if not parsed.path.lower().endswith(".mp4"):
+        return None
+    return url
+
+
+def gallery_images(main_image, small_image_urls, limit=6):
+    """Deduped gallery: main image first, then the API small images.
+
+    Returns a list (possibly just [main_image]); [] when there is no
+    usable image at all. Only https image URLs are kept, so a stray
+    non-URL value from the API can never reach the storefront.
+    """
+    out = []
+    candidates = [main_image] + list(small_image_urls or [])
+    for url in candidates:
+        if not isinstance(url, str):
+            continue
+        url = url.strip()
+        if not url:
+            continue
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            continue
+        if url not in out:
+            out.append(url)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def normalise_candidate(raw):
     """Turn one raw API product into a candidate dict (or None)."""
     item_id = str(raw.get("product_id") or "").strip()
@@ -301,10 +350,16 @@ def normalise_candidate(raw):
     category = (raw.get("first_level_category_name")
                 or raw.get("second_level_category_name")
                 or raw.get("category_name") or "General")
+    image = (raw.get("product_main_image_url") or "").strip() or None
     return {
         "aliexpress_item_id": item_id,
         "title": title,
-        "image": (raw.get("product_main_image_url") or "").strip() or None,
+        "image": image,
+        # Seller video (product_video_url) when the API returns a real
+        # .mp4, plus the image gallery for the product-page showcase.
+        "video_url": valid_video_url(raw.get("product_video_url")),
+        "images": gallery_images(
+            image, raw.get("product_small_image_urls")),
         "price_usd": round(price, 2),
         "old_price_usd": round(original, 2) if original and original > price else None,
         "discount": round(discount, 2) if discount is not None else None,
@@ -510,7 +565,7 @@ def to_store_product(candidate, affiliate_link, used_ids):
     # state; the store DB is not available in the workflow). sales
     # and commission_rate are stored too so the publisher can re-rank
     # with the same finder score.
-    return {
+    entry = {
         "id": product_id,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "sales": candidate["sales"],
@@ -533,6 +588,14 @@ def to_store_product(candidate, affiliate_link, used_ids):
         "discount_percent": (round(discount * 100)
                              if discount is not None else None),
     }
+    # Seller video / gallery only when the API actually returned them;
+    # absent keys mean "no video / main image only" for the storefront.
+    if candidate.get("video_url"):
+        entry["video_url"] = candidate["video_url"]
+    images = candidate.get("images") or []
+    if len(images) > 1:
+        entry["images"] = images
+    return entry
 
 
 def write_candidates(candidates, path_json, path_md):

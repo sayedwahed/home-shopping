@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS products (
     old_price_usd       REAL,
     currency            TEXT NOT NULL DEFAULT 'USD',
     image_url           TEXT,
+    video_url           TEXT,
+    images              TEXT,
     affiliate_url       TEXT NOT NULL,
     aliexpress_item_id  TEXT,
     rating              REAL,
@@ -262,12 +264,40 @@ def _ensure_i18n_columns(conn):
                     "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
 
 
+def _ensure_media_columns(conn):
+    """Add the product-video columns to an existing products table.
+
+    Same pattern as _ensure_i18n_columns: fresh tables already have
+    them via the schema above; older tables get them here at import,
+    so the storefront can always rely on the columns existing.
+
+    video_url: the seller's own video (AliExpress product_video_url),
+        or NULL when the seller provides none.
+    images: JSON list of gallery image URLs (main image first), or
+        NULL when only the main image is known.
+    """
+    cols = (("video_url", "TEXT"), ("images", "TEXT"))
+    if conn.postgres:
+        for name, typ in cols:
+            conn.execute(
+                "ALTER TABLE products ADD COLUMN IF NOT EXISTS %s %s"
+                % (name, typ))
+    else:
+        existing = {r[1] for r in conn.execute(
+            "PRAGMA table_info(products)").fetchall()}
+        for name, typ in cols:
+            if name not in existing:
+                conn.execute(
+                    "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
+
+
 def init_db(db_path=DB_PATH):
     """Create all tables and indexes (safe to run repeatedly)."""
     conn = connect(db_path)
     try:
         conn.executescript(_schema_sql(conn.postgres))
         _ensure_i18n_columns(conn)
+        _ensure_media_columns(conn)
         conn.commit()
     finally:
         conn.close()
@@ -313,6 +343,12 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 "old_price_usd": p.get("old_price_usd"),
                 "currency": "USD",
                 "image_url": p.get("image"),
+                # Seller video (AliExpress product_video_url) and the
+                # image gallery, when the finder captured them. images
+                # is stored as a JSON list; NULL means "main image only".
+                "video_url": p.get("video_url"),
+                "images": (json.dumps(p["images"], ensure_ascii=False)
+                           if p.get("images") else None),
                 "affiliate_url": p.get("affiliate_link"),
                 "aliexpress_item_id": p.get("aliexpress_item_id"),
                 "rating": p.get("rating"),
@@ -325,14 +361,16 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                     """INSERT INTO products
                        (id, title, title_ar, description, description_ar,
                         category, category_ar, price_usd,
-                        old_price_usd, currency, image_url, affiliate_url,
+                        old_price_usd, currency, image_url, video_url,
+                        images, affiliate_url,
                         aliexpress_item_id, rating, reviews, reviews_ar,
                         discount_percent,
                         clicks, created_at, updated_at)
                        VALUES (:id, :title, :title_ar, :description,
                         :description_ar,
                         :category, :category_ar, :price_usd,
-                        :old_price_usd, :currency, :image_url,
+                        :old_price_usd, :currency, :image_url, :video_url,
+                        :images,
                         :affiliate_url, :aliexpress_item_id, :rating,
                         :reviews, :reviews_ar,
                         :discount_percent, 0, :stamp, :stamp)""",
@@ -348,6 +386,7 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                            category=:category, category_ar=:category_ar,
                            price_usd=:price_usd, old_price_usd=:old_price_usd,
                            currency=:currency, image_url=:image_url,
+                           video_url=:video_url, images=:images,
                            affiliate_url=:affiliate_url,
                            aliexpress_item_id=:aliexpress_item_id,
                            rating=:rating, reviews=:reviews,

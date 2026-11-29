@@ -410,6 +410,18 @@ STRINGS = {
         "es": "También te puede gustar",
         "ar": "قد يعجبك أيضاً",
     },
+    "video_label": {
+        "en": "Product video",
+        "fr": "Vidéo du produit",
+        "es": "Video del producto",
+        "ar": "فيديو المنتج",
+    },
+    "showcase_label": {
+        "en": "Showcase",
+        "fr": "Aperçu animé",
+        "es": "Presentación",
+        "ar": "عرض المنتج",
+    },
     # --- /go disclosure page -----------------------------------------------------
     "go_title_prefix": {
         "en": "Continue to AliExpress —",

@@ -488,4 +488,45 @@
       });
     });
   });
+
+  /* --- product video fallback + animated showcase (product page) --- */
+  /* Seller video: if it fails to load (expired auth key, removed
+     file), hide the broken player and show the product image. */
+  document.querySelectorAll("video[data-video-fallback]").forEach(function (vid) {
+    function fallback() {
+      var fb = document.getElementById(vid.getAttribute("data-video-fallback"));
+      vid.style.display = "none";
+      if (fb) fb.style.display = "block";
+    }
+    vid.addEventListener("error", fallback);
+    Array.prototype.forEach.call(vid.querySelectorAll("source"), function (src) {
+      src.addEventListener("error", fallback);
+    });
+  });
+
+  /* Showcase: Ken Burns slideshow over the product's own images.
+     Cycles frames with a crossfade + slow zoom; pauses while the
+     visitor hovers it. A single image just slowly zooms (no cycling).
+     Without JS the first frame stays visible as a static image. */
+  document.querySelectorAll("[data-showcase]").forEach(function (box) {
+    var frames = box.querySelectorAll(".show-frame");
+    if (frames.length < 2) return;
+    var interval = parseInt(box.getAttribute("data-interval") || "5000", 10) || 5000;
+    var idx = 0, timer = null;
+    function show(next) {
+      frames[idx].classList.remove("on");
+      idx = next;
+      frames[idx].classList.add("on");
+    }
+    function start() {
+      if (timer) return;
+      timer = setInterval(function () { show((idx + 1) % frames.length); }, interval);
+    }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+    box.addEventListener("mouseenter", stop);
+    box.addEventListener("mouseleave", start);
+    start();
+  });
 })();

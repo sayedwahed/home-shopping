@@ -32,8 +32,10 @@ import urllib.request
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import db as store_db  # noqa: E402
+from find_products import gallery_images, valid_video_url  # noqa: E402
 
 API_URL = "https://api-sg.aliexpress.com/sync"
 
@@ -71,7 +73,8 @@ def refresh_one(conn, product, app_key, app_secret, tracking_id, stamp):
             "product_ids": product["aliexpress_item_id"],
             "fields": (
                 "product_id,product_title,target_sale_price,target_original_price,"
-                "product_main_image_url,evaluate_rate"
+                "product_main_image_url,product_video_url,"
+                "product_small_image_urls,evaluate_rate"
             ),
             "target_currency": "USD",
             "target_language": "EN",
@@ -107,6 +110,20 @@ def refresh_one(conn, product, app_key, app_secret, tracking_id, stamp):
     image = info.get("product_main_image_url")
     if image and image != product["image_url"]:
         updates["image_url"] = image
+    # Seller video + gallery: captured when the API returns them, so
+    # products added before the video feature still gain a video (or a
+    # multi-image showcase) on the next refresh. A missing/invalid
+    # video never clears an existing one — the stored URL may simply
+    # be newer than what this call returned.
+    video = valid_video_url(info.get("product_video_url"))
+    if video and video != product["video_url"]:
+        updates["video_url"] = video
+    gallery = gallery_images(image or product["image_url"],
+                             info.get("product_small_image_urls"))
+    if len(gallery) > 1:
+        new_images = json.dumps(gallery, ensure_ascii=False)
+        if new_images != (product["images"] or None):
+            updates["images"] = new_images
     rating = info.get("evaluate_rate")
     if rating:
         try:

@@ -37,7 +37,31 @@
   </nav>
   <div class="pd" data-product-view data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}" data-category="{{ product['category'] }}" data-old="{{ product['old_price_usd'] or '' }}" data-rating="{{ product['rating'] or '' }}" data-discount="{{ product['discount_percent'] or '' }}" data-reviews="{{ product['reviews'] or '' }}">
     <div class="pimg">
+      {% if product['video_url'] %}
+      {# Seller's own video (AliExpress product_video_url). preload=metadata
+         so the page stays fast; the poster is the product image. If the
+         video fails to load (expired auth key, removed file), store.js
+         hides the player and shows the image fallback below. #}
+      <video class="pvideo" controls preload="metadata" poster="{{ optimized_image(product['image_url'], product['id'], 800) }}" data-video-fallback="pvideo-fallback">
+        <source src="{{ product['video_url'] }}" type="video/mp4">
+      </video>
+      <img id="pvideo-fallback" src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}" style="display:none">
+      <div class="media-label">{{ t('video_label') }}</div>
+      {% elif product['images'] %}
+      {# No seller video: animated showcase over the product's OWN images
+         (Ken Burns zoom + crossfade, driven by store.js; price/discount
+         overlay is honest data from the product, never invented). #}
+      <div class="showcase" data-showcase data-interval="5000">
+        {% for img in product['images'] %}
+        {% set frame_id = product['id'] if loop.first else (product['id'] ~ '-g' ~ loop.index0) %}
+        <img class="show-frame{% if loop.first %} on{% endif %}" src="{{ optimized_image(img, frame_id, 800) }}" alt="{{ product['title'] }}"{% if not loop.first %} loading="lazy"{% endif %}>
+        {% endfor %}
+        <div class="show-chip">${{ '%.2f'|format(product['price_usd']) }}{% if product['discount_percent'] %} · -{{ product['discount_percent'] }}%{% endif %}</div>
+        <div class="media-label">{{ t('showcase_label') }}</div>
+      </div>
+      {% else %}
       <img src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}">
+      {% endif %}
     </div>
     <div>
       <div class="cat" style="font-size:12px;color:#666;margin-bottom:5px">{{ cat_label(product['category']) }}</div>
