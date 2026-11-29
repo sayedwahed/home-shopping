@@ -26,6 +26,14 @@
 <meta name="csrf-token" content="{{ csrf_token }}">
 {% if vapid_public_key %}<meta name="vapid-public-key" content="{{ vapid_public_key }}">{% endif %}
 {% block head_extra %}{% endblock %}
+<!-- Google Analytics 4 (property "Home Shopping", wahedsayed21@gmail.com) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Z0WDWPKZ3Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Z0WDWPKZ3Z');
+</script>
 </head>
 <body>
 <div class="announce">{{ t('announce') }}</div>
