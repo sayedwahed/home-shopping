@@ -189,10 +189,20 @@ def build_post(product):
         description = name
     discount = discount_fraction(product)
     discount_pct = round(discount * 100)
+    # Keep the title short: Blogger's API rejects very long titles
+    # with a bare HTTP 400 (no error detail). The three manual posts
+    # (web UI, ~50 chars) published fine; the three API attempts
+    # (150+ chars) all failed on the first product, so the title is
+    # the prime suspect. Cut the name to ~60 chars at a word boundary
+    # (also better for search results, which truncate near 60 chars).
+    short_name = name
+    if len(short_name) > 60:
+        cut = short_name[:60].rsplit(" ", 1)[0].strip()
+        short_name = cut or short_name[:60].strip()
     if discount_pct > 0:
-        title = "%s — %d%% Off on AliExpress" % (name, discount_pct)
+        title = "%s — %d%% Off on AliExpress" % (short_name, discount_pct)
     else:
-        title = "%s on AliExpress" % name
+        title = "%s on AliExpress" % short_name
 
     parts = []
     image = (product.get("image") or "").strip()

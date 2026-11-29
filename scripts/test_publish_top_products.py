@@ -144,6 +144,21 @@ class TestBuildPost(unittest.TestCase):
         title, _, _ = pub.build_post(product)
         self.assertEqual(title, "Test Product a on AliExpress")
 
+    def test_long_name_title_is_truncated(self):
+        # Blogger's API rejects very long titles with a bare HTTP 400;
+        # the title keeps a ~60-char word-boundary cut of the name.
+        product = make_product("long")
+        product["name_en"] = (
+            "Silicone Suction Phone Holder Mat Multifunctional "
+            "Suction Cup Wall Stand Square Anti-Slip Single-Sided "
+            "Case Mount Back Sticker")
+        title, body, _ = pub.build_post(product)
+        self.assertLessEqual(len(title), 100)
+        self.assertTrue(title.startswith("Silicone Suction Phone"))
+        self.assertIn("50% Off on AliExpress", title)
+        # The full name is still in the body (image alt + description).
+        self.assertIn(product["name_en"], body)
+
 
 class TestMainEnvAndDryRun(unittest.TestCase):
     def _env(self, present=True):
