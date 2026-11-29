@@ -9,9 +9,19 @@
 # The change is committed back to the repo; the live store picks it up
 # on its daily pull + reload.
 #
-# The first live proof depends on the AliExpress app leaving "Test /
-# Under Review" status — until then every API call fails, the script
-# logs the exact error, exits non-zero, and adds nothing.
+# After the finder, the workflow also publishes the top 3 NEW products
+# to the Blogger blog (scripts/publish_top_products.py, one post per
+# product) and commits data/blog_posts.json, which tracks what was
+# already published so nothing is ever posted twice. The publish step
+# needs four GitHub secrets (BLOGGER_CLIENT_ID, BLOGGER_CLIENT_SECRET,
+# BLOGGER_REFRESH_TOKEN, BLOGGER_BLOG_ID); until they exist it fails
+# AFTER the products commit, so no products are lost — only the posts
+# are skipped. See BLOG_AUTOPUBLISH.md for the one-time setup.
+#
+# NOTE: the AliExpress app works in "Test" status — a live workflow run
+# on 2026-11-28 refreshed all 3 products successfully. If an API call
+# fails, the script logs the exact error, exits non-zero, and adds
+# nothing.
 
 name: Find products (auto-add)
 
@@ -43,4 +53,18 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/products.json
           git diff --cached --quiet || git commit -m "chore: auto-add up to 50 AliExpress products (finder)"
+          git push
+      - name: Publish top 3 new products to Blogger
+        env:
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+        run: python scripts/publish_top_products.py
+      - name: Commit blog tracking
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/blog_posts.json
+          git diff --cached --quiet || git commit -m "chore: record Blogger auto-posts (top 3 products)"
           git push
