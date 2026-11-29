@@ -21,9 +21,8 @@
   "name": {{ product['title']|tojson }},
   "description": {{ product['description']|tojson }},
   "image": {{ product['image_url']|tojson }},
-  "category": {{ product['category']|tojson }},
   "aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ product['rating'] }}", "bestRating": "5"},
-  "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ base_url }}{{ url_for('product_page', product_id=product['id']) }}"}
+  "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ base_url }}{{ url_for('product_page', product_id=product['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
 }
 </script>
 {% endblock %}
