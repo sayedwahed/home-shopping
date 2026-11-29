@@ -30,6 +30,17 @@ successful publish (so a later failure cannot lose a published
 post) and is committed by the workflow. NEVER re-publish a product
 already in this file.
 
+SKIP LIST (bisect tool): data/blog_skip.json lists product IDs the
+publisher must never select — a JSON list, or {"ids": [...],
+"reason": "..."}. It exists because the Blogger API returns a bare
+HTTP 400 on the silicone suction mat on BOTH blogs (runs #1-#5 on
+the old blog, run #6 on the new blog), while title and labels were
+both ruled out. Skipping that one product tests whether the NEXT
+product publishes — if it does, the cause is that product's data;
+if it also fails, the cause is systemic (the affiliate link or the
+post template). A skipped product is never published and the skip
+is printed in the log. Remove an ID from the file to un-skip it.
+
 AUTH: Blogger API v3 writes need OAuth 2.0 — a plain API key can
 only read public data (see publishers/blogger.py for the official
 doc citation). Secrets come ONLY from the environment:
@@ -69,6 +80,7 @@ except Exception:  # noqa: BLE001 - fall back to a local copy of the formula
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRODUCTS_PATH = os.path.join(BASE_DIR, "data", "products.json")
 TRACKING_PATH = os.path.join(BASE_DIR, "data", "blog_posts.json")
+SKIP_PATH = os.path.join(BASE_DIR, "data", "blog_skip.json")
 
 DEFAULT_MAX = 3
 # The 3 launch products predate created_at stamping; they were added
@@ -147,16 +159,33 @@ def created_date(product):
     return LAUNCH_DATE
 
 
-def select_products(products, published_ids, today, max_n):
+def load_skip_ids(path=SKIP_PATH):
+    """Product IDs the publisher must never select (bisect tool).
+
+    Accepts a JSON list ["id", ...] or {"ids": [...], "reason": ...}.
+    A missing or malformed file means nothing is skipped.
+    """
+    data = load_json(path, [])
+    if isinstance(data, dict):
+        data = data.get("ids", [])
+    if not isinstance(data, list):
+        return set()
+    return {str(item).strip() for item in data if str(item).strip()}
+
+
+def select_products(products, published_ids, today, max_n,
+                    skipped_ids=frozenset()):
     """Top N never-published products: today's first, else the newest.
 
     Returns a list of product dicts, ranked by finder score within
     each group. Products without an affiliate link are skipped here
-    (they are never publishable).
+    (they are never publishable); so are IDs in skipped_ids (the
+    blog skip list — see the module docstring).
     """
     candidates = [
         p for p in products
         if p.get("id") not in published_ids
+        and p.get("id") not in skipped_ids
         and (p.get("affiliate_link") or "").strip().startswith(
             "https://s.click.aliexpress.com/")
     ]
@@ -296,9 +325,11 @@ def main(argv=None):
     products = store_data.get("products", [])
     tracking = load_json(TRACKING_PATH, {})
     published_ids = set(tracking.keys())
+    skipped_ids = load_skip_ids()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    selected = select_products(products, published_ids, today, args.max)
+    selected = select_products(products, published_ids, today, args.max,
+                               skipped_ids)
     skipped_no_link = [
         p.get("id") for p in products
         if p.get("id") not in published_ids
@@ -307,6 +338,11 @@ def main(argv=None):
     for product_id in skipped_no_link:
         print("  skipped %s: no affiliate link — never published."
               % product_id)
+    for product_id in sorted(skipped_ids):
+        if any(p.get("id") == product_id for p in products):
+            print("  skipped %s: in blog skip list (bisect — suspected "
+                  "Blogger 400 trigger)."
+                  % product_id)
     if not selected:
         print("Nothing new to publish "
               "(%d product(s) in the store, %d already published)."

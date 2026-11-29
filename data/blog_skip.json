@@ -1,0 +1,1 @@
+{"ids":["silicone-suction-phone-holder-mat-multifunctional-suction-cu"],"reason":"Blogger API returns a bare HTTP 400 on this product on BOTH blogs (runs 1-5 old blog, run 6 new blog); title and labels both ruled out. Bisect: skip it and test whether the next product publishes. Remove the ID to un-skip."}

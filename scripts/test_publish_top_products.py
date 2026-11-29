@@ -121,6 +121,29 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(len(pub.select_products(products, set(), TODAY, 3)),
                          3)
 
+    def test_skipped_ids_are_excluded_from_selection(self):
+        products = [
+            make_product("low", discount=20, rating=4.5, sales=100),
+            make_product("mid", discount=50, rating=4.9, sales=1000),
+            make_product("high", discount=80, rating=5.0, sales=10000),
+        ]
+        selected = pub.select_products(products, set(), TODAY, 3,
+                                       skipped_ids={"high"})
+        self.assertEqual([p["id"] for p in selected], ["mid", "low"])
+
+    def test_load_skip_ids_accepts_list_and_dict_shapes(self):
+        with mock.patch.object(pub, "load_json",
+                               return_value=["a", "b"]):
+            self.assertEqual(pub.load_skip_ids(), {"a", "b"})
+        with mock.patch.object(
+                pub, "load_json",
+                return_value={"ids": ["a"], "reason": "bisect"}):
+            self.assertEqual(pub.load_skip_ids(), {"a"})
+
+    def test_load_skip_ids_missing_file_is_empty(self):
+        with mock.patch.object(pub, "load_json", return_value=[]):
+            self.assertEqual(pub.load_skip_ids(), set())
+
 
 class TestBuildPost(unittest.TestCase):
     def test_title_body_labels(self):
