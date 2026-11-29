@@ -157,7 +157,7 @@
   "@context": "https://schema.org",
   "@type": "ItemList",
   "name": "Home Shopping",
-  "url": "{{ base_url }}/",
+  "url": "{{ canonical_base }}/",
   "itemListElement": [
     {% for p in products %}
     {
@@ -166,7 +166,7 @@
       "name": {{ p['title']|tojson }},
       "description": {{ p['description']|tojson }},
       "image": {{ p['image_url']|tojson }},
-      "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(p['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ base_url }}{{ url_for('product_page', product_id=p['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
+      "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(p['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=p['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
     }{{ ',' if not loop.last else '' }}
     {% endfor %}
   ]

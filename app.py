@@ -58,6 +58,7 @@ from flask import (
 )
 
 import auth as admin_auth
+import canonical as canonical_mod
 import db as store_db
 import geo
 import i18n as i18n_mod
@@ -192,6 +193,11 @@ def create_app():
         return {
             "locale": getattr(g, "locale", geo.active_locale()),
             "country": getattr(g, "country", geo.DEFAULT_COUNTRY),
+            # Canonical base for <link rel="canonical">, og:url and the
+            # JSON-LD "url" fields (see _canonical_base / canonical.py):
+            # Vercel on Vercel, localhost on localhost, but the
+            # PythonAnywhere mirror points at the Vercel store.
+            "canonical_base": _canonical_base(),
             "csrf_token": security.get_csrf_token(),
             # VAPID public key is public by design; empty when push is off.
             "vapid_public_key": os.environ.get("VAPID_PUBLIC_KEY", ""),
@@ -208,6 +214,14 @@ def create_app():
 
     def _base_url():
         return os.environ.get("BASE_URL") or request.url_root.rstrip("/")
+
+    def _canonical_base():
+        # Cross-domain canonicals: a request served from a
+        # pythonanywhere.com host emits Vercel URLs for the canonical
+        # link, og:url and JSON-LD "url" fields, so Google consolidates
+        # ranking signals on the main store (see canonical.py). Vercel
+        # itself and localhost/dev keep their own base URL.
+        return canonical_mod.canonical_base_for(request.host, _base_url())
 
     def _apply_pricing(products):
         """Apply the pricing rules (system 17) to product rows.
