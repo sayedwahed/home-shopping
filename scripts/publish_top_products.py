@@ -180,6 +180,29 @@ def money(value):
         return None
 
 
+def blog_label(category):
+    """Single-word Blogger label for a store category.
+
+    Blogger's API returns a bare HTTP 400 (no error detail) for some
+    label combinations. All 3 manual posts (web UI) used single-word
+    labels (Electronics/Fashion/Gaming + Deals) and published fine;
+    all 4 API attempts failed on the first product, whose label was
+    the multi-word "Phone Accessories" — even after the title was cut
+    to 81 chars (run #4), so the title is ruled out and the label is
+    the prime suspect. Map known multi-word categories to one word;
+    anything else falls back to its first word.
+    """
+    mapping = {
+        "Phone Accessories": "Phones",
+        "Car Accessories": "Cars",
+        "Pet Supplies": "Pets",
+    }
+    category = (category or "General").strip()
+    if category in mapping:
+        return mapping[category]
+    return category.split()[0] if category.split() else "General"
+
+
 def build_post(product):
     """(title, html_body, labels) for one product. No invented claims."""
     name = (product.get("name_en") or product.get("name") or "").strip()
@@ -189,12 +212,12 @@ def build_post(product):
         description = name
     discount = discount_fraction(product)
     discount_pct = round(discount * 100)
-    # Keep the title short: Blogger's API rejects very long titles
-    # with a bare HTTP 400 (no error detail). The three manual posts
-    # (web UI, ~50 chars) published fine; the three API attempts
-    # (150+ chars) all failed on the first product, so the title is
-    # the prime suspect. Cut the name to ~60 chars at a word boundary
-    # (also better for search results, which truncate near 60 chars).
+    # Keep the title short: the three manual posts (web UI, ~50 chars)
+    # published fine; the API attempts had 150+ char titles. Run #4
+    # failed with an 81-char title, so title length is ruled out —
+    # the shortening stays anyway (better for search results, which
+    # truncate near 60 chars). Cut the name to ~60 chars at a word
+    # boundary.
     short_name = name
     if len(short_name) > 60:
         cut = short_name[:60].rsplit(" ", 1)[0].strip()
@@ -233,7 +256,7 @@ def build_post(product):
 
     category = (product.get("category_en") or product.get("category")
                 or "General").strip()
-    labels = [category, "Deals"]
+    labels = [blog_label(category), "Deals"]
     return title, "\n".join(parts), labels
 
 

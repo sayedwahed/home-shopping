@@ -159,6 +159,18 @@ class TestBuildPost(unittest.TestCase):
         # The full name is still in the body (image alt + description).
         self.assertIn(product["name_en"], body)
 
+    def test_multiword_category_becomes_single_word_label(self):
+        # Run #4 failed with an 81-char title, so the multi-word
+        # "Phone Accessories" label is the prime suspect for the 400.
+        product = make_product("a")
+        product["category_en"] = "Phone Accessories"
+        _, _, labels = pub.build_post(product)
+        self.assertEqual(labels, ["Phones", "Deals"])
+        self.assertEqual(pub.blog_label("Car Accessories"), "Cars")
+        self.assertEqual(pub.blog_label("Pet Supplies"), "Pets")
+        self.assertEqual(pub.blog_label("Electronics"), "Electronics")
+        self.assertEqual(pub.blog_label(""), "General")
+
 
 class TestMainEnvAndDryRun(unittest.TestCase):
     def _env(self, present=True):
