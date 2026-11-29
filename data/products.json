@@ -2360,6 +2360,27 @@
       "sales_note_en": null,
       "sales_note": null,
       "discount_percent": 56
+    },
+    {
+      "id": "epz-m100-ear-tips-s-m-l-liquid-silicone-universal-silicone-e",
+      "created_at": "2026-11-29T17:06:50.143201+00:00",
+      "sales": 186,
+      "commission_rate": 0.07,
+      "name_en": "EPZ M100 Ear Tips S/M/L Liquid Silicone Universal Silicone Eartips for In-ear IEM Earphone Bluetooth Earbuds(3 pairs）",
+      "name": "EPZ M100 Ear Tips S/M/L Liquid Silicone Universal Silicone Eartips for In-ear IEM Earphone Bluetooth Earbuds(3 pairs）",
+      "description_en": "EPZ M100 Ear Tips S/M/L Liquid Silicone Universal Silicone Eartips for In-ear IEM Earphone Bluetooth Earbuds(3 pairs）",
+      "description": "EPZ M100 Ear Tips S/M/L Liquid Silicone Universal Silicone Eartips for In-ear IEM Earphone Bluetooth Earbuds(3 pairs）",
+      "category_en": "Electronics",
+      "category": "electronics",
+      "price_usd": 10.66,
+      "old_price_usd": 13.33,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/S9eb11578bfb249db89984fa05ecd57c3w.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c3KMCasl",
+      "aliexpress_item_id": "1005007308449438",
+      "rating": 4.8,
+      "sales_note_en": null,
+      "sales_note": null,
+      "discount_percent": 20
     }
   ],
   "store": "Home Shopping",
