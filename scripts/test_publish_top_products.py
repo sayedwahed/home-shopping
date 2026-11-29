@@ -241,6 +241,57 @@ class TestBuildPost(unittest.TestCase):
         self.assertEqual(pub.blog_label(""), "General")
 
 
+class TestSearchDescription(unittest.TestCase):
+    def test_description_with_discount(self):
+        product = make_product("a")
+        self.assertEqual(
+            pub.build_search_description(product),
+            "Test Product a — now $5.00 (50% off) on AliExpress, "
+            "rated 4.9/5. Top deal from Home Shopping.")
+
+    def test_description_without_discount(self):
+        product = make_product("a", discount=0)
+        product["old_price_usd"] = None
+        product.pop("discount_percent")
+        self.assertEqual(
+            pub.build_search_description(product),
+            "Test Product a — now $5.00 on AliExpress, rated 4.9/5. "
+            "Top deal from Home Shopping.")
+
+    def test_description_without_price(self):
+        product = make_product("a")
+        product["price_usd"] = None
+        desc = pub.build_search_description(product)
+        self.assertNotIn("$", desc)
+        self.assertIn("deal on AliExpress", desc)
+
+    def test_description_long_name_is_capped(self):
+        product = make_product("long")
+        product["name_en"] = (
+            "Silicone Suction Phone Holder Mat Multifunctional "
+            "Suction Cup Wall Stand Square Anti-Slip Single-Sided "
+            "Case Mount Back Sticker")
+        desc = pub.build_search_description(product)
+        self.assertLessEqual(len(desc), 150)
+        self.assertNotIn(product["name_en"], desc)
+        self.assertTrue(desc.endswith("."))
+
+    def test_description_invents_nothing(self):
+        product = make_product("a")
+        desc = pub.build_search_description(product).lower()
+        self.assertNotIn("free shipping", desc)
+        self.assertNotIn("best price", desc)
+
+    def test_build_post_starts_with_search_description(self):
+        # Blogger's auto description comes from the post's first
+        # text, so the search sentence — not the image or price —
+        # must be the first thing in the body.
+        product = make_product("a")
+        _, body, _ = pub.build_post(product)
+        desc = pub.build_search_description(product)
+        self.assertTrue(body.startswith("<p>%s</p>" % desc))
+
+
 class TestMainEnvAndDryRun(unittest.TestCase):
     def _env(self, present=True):
         env = {} if not present else {

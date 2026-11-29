@@ -91,3 +91,43 @@ developers.google.com/blogger/docs/3.0/using — «الطلبات اللي
 - تجربة بدون نشر: `python scripts/publish_top_products.py --dry-run`
   (بيطبع اللي هيتنشر من غير أي اتصال بالشبكة).
 - الاختبارات: `python scripts/test_publish_top_products.py`.
+
+## Search descriptions (2026-11-29)
+
+FINDING: the Blogger API v3 **cannot** set a post's Search
+Description. The Post resource has no `searchDescription` field —
+verified in the official reference
+(developers.google.com/blogger/docs/3.0/reference/posts) and the
+live discovery document
+(googleapis.com/discovery/v1/apis/blogger/v3/rest). insert/patch/
+update all take that same Post schema, so a `searchDescription`
+sent in any API body is silently ignored. (One third-party Apps
+Script tutorial shows patching it, with no proof it stuck.)
+The ONLY way to set the field is the Blogger dashboard, one post
+at a time: open the post -> Post settings -> Search Description ->
+paste the text -> Update.
+
+WHAT WE DO INSTEAD (automatic): `build_search_description()` in
+scripts/publish_top_products.py builds a 1-2 sentence description
+from real product data only (name, sale price, discount %, rating;
+nothing invented — no "free shipping", no "best price", capped at
+150 chars) and puts it as the FIRST paragraph of every new post.
+Blogger auto-generates a post's description from its first text
+(verified live: the desktop-charger post's BlogPosting
+description is exactly its first text, "Price: $17.60 (was
+$42.79, 58% off) Rating: 4.5 ..."), and Google's snippet comes
+from page content when no meta description exists — so new posts
+get a proper snippet automatically. The dry-run log prints the
+search line for each selected product.
+
+BACKFILL — the 3 live posts (paste each text into its post's
+Search Description field in the dashboard):
+1. Y2k jacket — post 3853443558652035100
+   https://homeshopping-deals.blogspot.com/2026/11/autumnwinter-y2k-women-56-off-on.html
+   "Autumn/Winter Y2k Women Aesthetic Harajuku Faux Fur Collar — now $21.82 (56% off) on AliExpress, rated 4.9/5. Top deal from Home Shopping."
+2. Winter boots — post 1022971954394024513
+   https://homeshopping-deals.blogspot.com/2026/11/fashion-winter-soft-sole-59-off-on.html
+   "Fashion Winter Soft Sole Women's Slipper Boots Fuzzy — now $7.53 (59% off) on AliExpress, rated 4.9/5. Top deal from Home Shopping."
+3. Desktop charger — post 4845112355048326633
+   https://homeshopping-deals.blogspot.com/2026/11/desktop-3-in-1-wireless-58-off-on.html
+   "Desktop 3-in-1 Wireless Charger Station For Samsung S26 S25 — now $17.60 (58% off) on AliExpress, rated 4.5/5. Top deal from Home Shopping."

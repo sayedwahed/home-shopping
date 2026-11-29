@@ -242,6 +242,73 @@ def money(value):
         return None
 
 
+def _short_name(name, max_len):
+    """Cut a product name at a word boundary to fit max_len chars."""
+    name = (name or "").strip()
+    if len(name) <= max_len:
+        return name
+    cut = name[:max_len].rsplit(" ", 1)[0].strip()
+    return cut or name[:max_len].strip()
+
+
+def build_search_description(product):
+    """1-2 sentence search description from real product data only.
+
+    WHY THIS EXISTS: the Blogger API v3 Post resource has NO
+    searchDescription field. Both authoritative sources agree —
+    the official reference (developers.google.com/blogger/docs/
+    3.0/reference/posts lists only kind/id/blog/published/updated/
+    url/selfLink/title/titleLink/content/images/author/replies/
+    labels/location/status) and the live discovery document
+    (googleapis.com/discovery/v1/apis/blogger/v3/rest — the Post
+    schema has no searchDescription property). insert/patch/update
+    all take that same Post schema, so a searchDescription sent in
+    any API body is silently ignored. The only way to set a post's
+    Search Description is the Blogger dashboard (Post settings ->
+    Search Description), one post at a time. (One third-party Apps
+    Script tutorial shows patching it, but with no proof it stuck
+    — Google APIs drop unknown fields without an error.)
+
+    So this sentence is used TWO ways:
+    1. As the FIRST paragraph of every auto-published post body —
+       Blogger auto-generates a post's description from the post's
+       first text (verified live 2026-11-29: the desktop-charger
+       post's BlogPosting description is exactly its first text,
+       "Price: $17.60 (was $42.79, 58% off) Rating: 4.5 ..."),
+       and Google's snippet comes from page content when no meta
+       description exists. A real sentence first gives Google a
+       proper snippet instead of a price fragment.
+    2. As the text to paste into the Search Description field in
+       the Blogger dashboard for posts already published (see
+       BLOG_AUTOPUBLISH.md — the 3 live posts' texts are listed
+       there).
+
+    Only real data is used (name, sale price, discount %, rating).
+    Nothing is invented: no "free shipping", no "best price".
+    Capped at 150 chars (Blogger truncates search descriptions
+    around there).
+    """
+    name = _short_name(product.get("name_en") or product.get("name"),
+                       60)
+    price = money(product.get("price_usd"))
+    discount_pct = round(discount_fraction(product) * 100)
+    rating = product.get("rating")
+    if price and discount_pct > 0:
+        first = "%s — now %s (%d%% off) on AliExpress" % (
+            name, price, discount_pct)
+    elif price:
+        first = "%s — now %s on AliExpress" % (name, price)
+    else:
+        first = "%s — deal on AliExpress" % name
+    if rating:
+        first += ", rated %s/5" % rating
+    text = "%s. Top deal from Home Shopping." % first
+    if len(text) > 150:
+        cut = text[:150].rsplit(" ", 1)[0].strip()
+        text = (cut or text[:150].strip()).rstrip(".") + "."
+    return text
+
+
 def blog_label(category):
     """Single-word Blogger label for a store category.
 
@@ -290,6 +357,15 @@ def build_post(product, link_mode="affiliate"):
     store's own product page instead (see LINK-MODE BISECT above).
     Only the Buy link and the disclosure change; title, labels,
     image, price and rating are identical in both modes.
+
+    SEARCH DESCRIPTION (2026-11-29): the Blogger API cannot set a
+    post's Search Description (no such field in the v3 Post
+    resource), so build_search_description() is placed as the FIRST
+    paragraph of the body instead — Blogger auto-generates a post's
+    description from its first text, and Google's snippet comes
+    from page content. The same text is what gets pasted into the
+    dashboard's Search Description field for already-published
+    posts (see BLOG_AUTOPUBLISH.md).
     """
     if link_mode not in LINK_MODES:
         raise ValueError("unknown link_mode %r (want affiliate|store)"
@@ -314,6 +390,12 @@ def build_post(product, link_mode="affiliate"):
     title = "%s%s" % (short_name, suffix)
 
     parts = []
+    # Search description first (see build_search_description):
+    # Blogger's auto-generated post description comes from the
+    # post's first text, so this real sentence — not the price
+    # line — is what Google shows as the snippet.
+    parts.append("<p>%s</p>" % html.escape(
+        build_search_description(product)))
     image = (product.get("image") or "").strip()
     if image:
         parts.append('<p><img src="%s" alt="%s" /></p>'
@@ -428,6 +510,7 @@ def main(argv=None):
         posts.append((product, title, body, labels))
         print("  - %s | %s | labels: %s"
               % (product.get("id"), title, ", ".join(labels)))
+        print("    search: %s" % build_search_description(product))
 
     if args.dry_run:
         print("Dry run: nothing was published and no network call "
