@@ -31,7 +31,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ canonical_base }}/"},
-    {"@type": "ListItem", "position": 2, "name": {{ cat_label(product['category'])|tojson }}, "item": "{{ canonical_base }}{{ url_for('index', cat=product['category']) }}"},
+    {"@type": "ListItem", "position": 2, "name": {{ cat_label(product['category'])|tojson }}, "item": "{{ canonical_base }}{{ url_for('category_page', slug=product['category']) }}"},
     {"@type": "ListItem", "position": 3, "name": {{ product['title']|tojson }}, "item": "{{ canonical_base }}{{ url_for('product_page', product_id=product['id']) }}"}
   ]
 }
@@ -42,7 +42,7 @@
 <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="{{ url_for('index') }}">{{ t('nav_home') }}</a> <span aria-hidden="true">/</span>
-    <a href="{{ url_for('index', cat=product['category']) }}">{{ cat_label(product['category']) }}</a> <span aria-hidden="true">/</span>
+    <a href="{{ url_for('category_page', slug=product['category']) }}">{{ cat_label(product['category']) }}</a> <span aria-hidden="true">/</span>
     <span>{{ product['title'] }}</span>
   </nav>
   <div class="pd" data-product-view data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}" data-category="{{ product['category'] }}" data-old="{{ product['old_price_usd'] or '' }}" data-rating="{{ product['rating'] or '' }}" data-discount="{{ product['discount_percent'] or '' }}" data-reviews="{{ product['reviews'] or '' }}">

@@ -9,6 +9,8 @@ falls back to English.
 Routes:
   /                     storefront (search / category filter / sort)
   /product/<id>         product page
+  /category/<slug>      category landing page (real products + ItemList)
+  /faq                  frequently asked questions (+ FAQPage JSON-LD)
   /go/<id>              disclosure interstitial — shows the product, an
                         affiliate-link notice and a "Continue to AliExpress"
                         button. NO auto-redirect, NO hidden JS, NO popups.
@@ -73,6 +75,58 @@ from publishers.registry import get_publisher, status_list as publisher_status
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# FAQ page (English, store is English-first). Every answer is true of
+# this store: an affiliate storefront — buying, payment, shipping and
+# returns all happen on AliExpress; prices are USD; the store earns a
+# commission from AliExpress at no extra cost to the buyer. The same
+# list feeds the visible page and the FAQPage JSON-LD, so the two can
+# never drift apart.
+FAQ_ITEMS = [
+    {
+        "q": "What is Home Shopping?",
+        "a": ("Home Shopping is a small store of hand-picked deals from "
+              "AliExpress. We search the marketplace for products with "
+              "real discounts, good ratings and a lot of sales, and list "
+              "only the ones we would buy ourselves."),
+    },
+    {
+        "q": "How do I buy a product?",
+        "a": ("Click \u201cBuy Now\u201d on a product, read the short "
+              "disclosure, then continue to AliExpress. You complete and "
+              "pay for your order on AliExpress, not on this store."),
+    },
+    {
+        "q": "Where do products ship from?",
+        "a": ("Products ship from the AliExpress sellers listed on each "
+              "product page. Shipping times and costs are set by "
+              "AliExpress and the seller."),
+    },
+    {
+        "q": "What is the return policy?",
+        "a": ("Returns follow AliExpress policy, including a 15-day free "
+              "return window on eligible items. Returns are handled "
+              "through AliExpress, not through this store."),
+    },
+    {
+        "q": "What currency are prices in?",
+        "a": ("All prices on this store are in US dollars (USD). The "
+              "final price is charged on AliExpress and may vary "
+              "slightly."),
+    },
+    {
+        "q": "Is this AliExpress?",
+        "a": ("No. Home Shopping is an independent store that links to "
+              "products on AliExpress. Your order, payment and delivery "
+              "are with AliExpress."),
+    },
+    {
+        "q": "How does the store earn money?",
+        "a": ("When you buy through our links, AliExpress pays us a "
+              "small commission. It costs you nothing extra \u2014 the "
+              "price you pay is the AliExpress price."),
+    },
+]
 
 
 def rank_by_clicks(products, click_counts, limit=8):
@@ -480,6 +534,44 @@ def create_app():
             seo_description=seo_mod.product_meta_description(product),
         )
 
+    @app.route("/category/<slug>")
+    def category_page(slug):
+        """Category landing page: the category's real products + ItemList.
+
+        `slug` is the stored category name, exactly as ?cat= uses it
+        (e.g. "Electronics", "Phone Accessories"). Anything else — an
+        unknown category, a lowercase variant — is a proper 404, never
+        an empty page. The ?cat= filter on the homepage keeps working
+        as before; this route is the SEO landing page for the category.
+        """
+        categories = store_db.get_categories(g.db)
+        if slug not in categories:
+            abort(404)
+        products = _apply_pricing(
+            store_db.get_all_products(g.db, category=slug))
+        if not products:
+            abort(404)
+        new_ids = _new_product_ids(g.db)
+        all_products = _apply_pricing(store_db.get_all_products(g.db))
+        return render_template(
+            "category.html",
+            label=slug,
+            products=products,
+            total=len(products),
+            cat=slug,
+            base_url=_base_url(),
+            new_ids=new_ids,
+            best_seller_id=_best_seller_id(all_products),
+            # SEO: description computed from this category's real data
+            # only (count, biggest discount, price range — see seo.py).
+            description=seo_mod.category_description(slug, products),
+        )
+
+    @app.route("/faq")
+    def faq_page():
+        return render_template(
+            "faq.html", faqs=FAQ_ITEMS, base_url=_base_url())
+
     @app.route("/wishlist")
     def wishlist_page():
         """Wishlist page (wave 2b). The saved items live in the
@@ -553,14 +645,22 @@ def create_app():
         # (the real date the product first entered the store — the seed
         # preserves it, the finder stamps new products). A product
         # without a usable date gets no <lastmod>, never a fake one.
+        # A category page's <lastmod> is the latest created_at among
+        # its own products (the page genuinely changes when a product
+        # is added to that category); /faq has none (no real date).
         # <image:image> carries the product's real main image only.
         products = store_db.get_all_products(g.db)
+        categories = store_db.get_categories(g.db)
         base = _base_url()
         latest = None
+        latest_by_cat = {}
         for p in products:
             d = seo_mod.sitemap_date(p["created_at"])
             if d and (latest is None or d > latest):
                 latest = d
+            cat = p["category"]
+            if d and (cat not in latest_by_cat or d > latest_by_cat[cat]):
+                latest_by_cat[cat] = d
         xml = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
                ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
@@ -571,6 +671,14 @@ def create_app():
         xml.append(home + "</url>")
         xml.append("<url><loc>%s/about</loc></url>" % base)
         xml.append("<url><loc>%s/privacy</loc></url>" % base)
+        xml.append("<url><loc>%s/faq</loc></url>" % base)
+        for cat in categories:
+            entry = ("<url><loc>%s%s</loc>"
+                     % (base, url_for("category_page", slug=cat)))
+            d = latest_by_cat.get(cat)
+            if d:
+                entry += "<lastmod>%s</lastmod>" % d
+            xml.append(entry + "</url>")
         for p in products:
             entry = ("<url><loc>%s%s</loc>"
                      % (base, url_for("product_page", product_id=p["id"])))

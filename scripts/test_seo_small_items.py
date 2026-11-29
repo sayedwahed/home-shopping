@@ -250,11 +250,11 @@ def _worker_render_product():
     assert [i["position"] for i in items] == [1, 2, 3], items
     assert items[0]["name"] == "Home", items[0]
     assert items[0]["item"] == VERCEL + "/", items[0]
-    # url_for encodes the space in "Pet Supplies" as "+" in the query.
+    # url_for percent-encodes the space in "Pet Supplies" as %20.
     import urllib.parse
     assert items[1]["item"] == (
-        VERCEL + "/?" + urllib.parse.urlencode(
-            {"cat": product["category"]})), items[1]
+        VERCEL + "/category/" + urllib.parse.quote(
+            product["category"], safe="")), items[1]
     assert items[2]["name"] == product["title"], items[2]
     assert items[2]["item"] == (
         VERCEL + "/product/" + product["id"]), items[2]
@@ -275,6 +275,8 @@ def _worker_sitemap():
     rows = conn.execute(
         "SELECT id, image_url, created_at FROM products").fetchall()
     products = {r["id"]: dict(r) for r in rows}
+    cats = conn.execute(
+        "SELECT DISTINCT category FROM products").fetchall()
     conn.close()
     assert products, "no products in seeded DB"
 
@@ -285,8 +287,10 @@ def _worker_sitemap():
     assert root.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
 
     urls = root.findall("sm:url", _NS)
-    assert len(urls) == 3 + len(products), (
-        "sitemap urls %d, products %d" % (len(urls), len(products)))
+    # home + about + privacy + faq + one per category + one per product
+    assert len(urls) == 4 + len(cats) + len(products), (
+        "sitemap urls %d, categories %d, products %d"
+        % (len(urls), len(cats), len(products)))
 
     by_loc = {}
     for u in urls:

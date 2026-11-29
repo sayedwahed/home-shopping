@@ -84,3 +84,38 @@ def sitemap_date(value):
     except ValueError:
         return None
     return head
+
+
+def category_description(label, products):
+    """1–2 sentence description of a category, from real data only.
+
+    `products` are the category's product rows (dicts with price_usd
+    and discount_percent). The count, the biggest discount and the
+    price range are all computed from those rows — nothing is claimed
+    that the data does not show. Returns "" when the category has no
+    products (the caller 404s then, so this should not be rendered).
+    """
+    products = [p for p in (products or []) if p]
+    if not products:
+        return ""
+    label = (label or "").strip() or "Products"
+    count = len(products)
+    discounts = [p.get("discount_percent") or 0 for p in products]
+    max_discount = max(discounts) if discounts else 0
+    prices = []
+    for p in products:
+        try:
+            if p.get("price_usd") is not None:
+                prices.append(float(p["price_usd"]))
+        except (TypeError, ValueError):
+            pass
+    sentence = "%s deals on Home Shopping: %d hand-picked product%s" % (
+        label, count, "" if count == 1 else "s")
+    if max_discount:
+        sentence += " with discounts up to %d%% off" % int(max_discount)
+    if prices:
+        sentence += ", priced from $%.2f to $%.2f" % (min(prices),
+                                                      max(prices))
+    sentence += (". All prices are in USD, and buying goes through "
+                 "AliExpress.")
+    return sentence

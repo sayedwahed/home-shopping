@@ -40,9 +40,9 @@
     <span>{{ t('value_prop_buyer') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_discounts') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_daily') }}</span>
   </div>
   <div class="cols">
-    <a class="col electronics" href="{{ url_for('index', cat='Electronics') }}"><h3>{{ cat_label('Electronics') }}</h3><span>🔧 · {{ t('shop_now') }}</span></a>
-    <a class="col fashion" href="{{ url_for('index', cat='Fashion') }}"><h3>{{ cat_label('Fashion') }}</h3><span>⌚ · {{ t('shop_now') }}</span></a>
-    <a class="col gaming" href="{{ url_for('index', cat='Gaming') }}"><h3>{{ cat_label('Gaming') }}</h3><span>🖱️ · {{ t('shop_now') }}</span></a>
+    <a class="col electronics" href="{{ url_for('category_page', slug='Electronics') }}"><h3>{{ cat_label('Electronics') }}</h3><span>🔧 · {{ t('shop_now') }}</span></a>
+    <a class="col fashion" href="{{ url_for('category_page', slug='Fashion') }}"><h3>{{ cat_label('Fashion') }}</h3><span>⌚ · {{ t('shop_now') }}</span></a>
+    <a class="col gaming" href="{{ url_for('category_page', slug='Gaming') }}"><h3>{{ cat_label('Gaming') }}</h3><span>🖱️ · {{ t('shop_now') }}</span></a>
   </div>
 
   <h2 class="sec-title" id="products">{{ t('featured') }}</h2>

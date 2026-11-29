@@ -126,6 +126,12 @@ STRINGS = {
         "es": "Nosotros",
         "ar": "من نحن",
     },
+    "faq_link": {
+        "en": "FAQ",
+        "fr": "FAQ",
+        "es": "Preguntas frecuentes",
+        "ar": "الأسئلة الشائعة",
+    },
     "blog_link": {
         "en": "Visit our Blog — deals, guides & reviews",
         "fr": "Visitez notre blog — offres, guides et avis",
