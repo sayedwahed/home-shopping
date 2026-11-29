@@ -68,7 +68,69 @@ class BloggerPublisher(Publisher):
 class PinterestPublisher(Publisher):
     name = "pinterest"
     label = "Pinterest"
+    # Live publishing uses the stored access token directly (minted
+    # once via the OAuth flow in publishers/pinterest.py, after the
+    # developer app is granted Standard access — see the playbook
+    # section 11). The token lasts 30 days; refresh it with
+    # exchange_refresh_token() and store the new value as the secret.
     required_env = ["PINTEREST_ACCESS_TOKEN", "PINTEREST_BOARD_ID"]
+
+    def publish_draft(self, title, body, image_url=None, dry_run=True,
+                      link=None):
+        """Publish (or dry-run) one pin.
+
+        Unlike the base class, a live call IS supported here: the
+        owner approved building the Pinterest auto-publishing
+        pipeline (5 pins/day from the playbook templates, 2026-11-29).
+        Live publishing still requires both env vars plus the
+        affiliate link, and aborts with a clear error otherwise.
+        The pin image is the product's own AliExpress image URL and
+        the destination link is the product's own s.click link —
+        passed as separate API fields (never "Save from URL").
+        """
+        if not self.configured():
+            return {
+                "platform": self.name,
+                "status": "disabled",
+                "detail": "Missing credentials: %s"
+                % ", ".join(self.missing_env()),
+            }
+        if dry_run:
+            self._log_dry_run(title, body, image_url)
+            return {
+                "platform": self.name,
+                "status": "dry_run",
+                "detail": "Dry run only — nothing was published. "
+                          "Recorded in logs/publish_dry_run.jsonl.",
+            }
+        if not (link or "").strip():
+            return {
+                "platform": self.name,
+                "status": "error",
+                "detail": "Missing pin link: a pin needs the "
+                          "product's affiliate link as its "
+                          "destination.",
+            }
+        import os
+        from publishers.pinterest import PinterestApiError, create_pin
+        try:
+            pin_id, url = create_pin(
+                os.environ["PINTEREST_ACCESS_TOKEN"],
+                os.environ["PINTEREST_BOARD_ID"],
+                title, body, link, image_url)
+        except PinterestApiError as exc:
+            return {
+                "platform": self.name,
+                "status": "error",
+                "detail": str(exc),
+            }
+        return {
+            "platform": self.name,
+            "status": "published",
+            "detail": url,
+            "pin_id": pin_id,
+            "url": url,
+        }
 
 
 class TikTokPublisher(Publisher):
