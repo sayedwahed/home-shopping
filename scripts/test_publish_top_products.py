@@ -154,7 +154,10 @@ class TestBuildPost(unittest.TestCase):
         self.assertIn("https://example.com/img.jpg", body)
         self.assertIn("$5.00 (was $10.00, 50% off)", body)
         self.assertIn("<strong>Rating:</strong> 4.9", body)
-        self.assertIn("Over 5,000 sold", body)
+        # Manual shape: no sales-note line (the manual posts have none).
+        self.assertNotIn("Over 5,000 sold", body)
+        # Real description (distinct from the name) IS in the body.
+        self.assertIn("A test product for unit tests.", body)
         self.assertIn(
             'href="https://s.click.aliexpress.com/e/_testa"', body)
         self.assertIn(pub.DISCLOSURE, body)
@@ -168,23 +171,40 @@ class TestBuildPost(unittest.TestCase):
         self.assertEqual(title, "Test Product a on AliExpress")
 
     def test_long_name_title_is_truncated(self):
-        # Blogger's API rejects very long titles with a bare HTTP 400;
-        # the title keeps a ~60-char word-boundary cut of the name.
+        # Manual titles are 51-55 chars and worked; every API title
+        # was 78-150 chars and failed (runs #1-#7). The title is now
+        # capped at 55 chars total, like the manual ones.
         product = make_product("long")
         product["name_en"] = (
             "Silicone Suction Phone Holder Mat Multifunctional "
             "Suction Cup Wall Stand Square Anti-Slip Single-Sided "
             "Case Mount Back Sticker")
         title, body, _ = pub.build_post(product)
-        self.assertLessEqual(len(title), 100)
+        self.assertLessEqual(len(title), 55)
         self.assertTrue(title.startswith("Silicone Suction Phone"))
         self.assertIn("50% Off on AliExpress", title)
-        # The full name is still in the body (image alt + description).
-        self.assertIn(product["name_en"], body)
+        # The full 132-char name appears nowhere in the body now
+        # (alt uses the short name; no name-as-description paragraph).
+        self.assertNotIn(product["name_en"], body)
+        self.assertIn('alt="Silicone Suction Phone Holder"', body)
+
+    def test_name_as_description_adds_no_paragraph(self):
+        # Finder products carry no real description (description ==
+        # name). The manual posts have a real sentence; repeating the
+        # name as a paragraph adds nothing, so it is dropped.
+        product = make_product("a")
+        product["description_en"] = product["name_en"]
+        _, body, _ = pub.build_post(product)
+        self.assertEqual(body.count("<p>Test Product a</p>"), 0)
+        # A real description (distinct from the name) still appears.
+        product2 = make_product("b")
+        _, body2, _ = pub.build_post(product2)
+        self.assertIn("A test product for unit tests.", body2)
 
     def test_multiword_category_becomes_single_word_label(self):
-        # Run #4 failed with an 81-char title, so the multi-word
-        # "Phone Accessories" label is the prime suspect for the 400.
+        # Labels were ruled out by run #5 (single-word labels also
+        # failed); the single-word mapping stays anyway (better for
+        # the blog's label pages).
         product = make_product("a")
         product["category_en"] = "Phone Accessories"
         _, _, labels = pub.build_post(product)

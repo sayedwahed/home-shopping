@@ -233,36 +233,52 @@ def blog_label(category):
 
 
 def build_post(product):
-    """(title, html_body, labels) for one product. No invented claims."""
+    """(title, html_body, labels) for one product. No invented claims.
+
+    The shape copies the 3 MANUAL posts (web UI, all published fine):
+    short title (~51-55 chars), image, price, rating, Buy link,
+    disclosure — NO sales-note line, and NO description paragraph
+    when the description is just the product name repeated.
+
+    CORRECTION to the earlier diagnosis: "title ruled out" was
+    WRONG. Run #4 only proved that cutting 150 -> 81 chars did not
+    fix the 400. All 3 manual titles are 51-55 chars and worked;
+    every API title was 78-150 chars and failed (runs #1-#7). So
+    title length is a live suspect again — the title is now capped
+    at 55 chars total, like the manual ones. The sales-note line and
+    the name-as-description paragraph are dropped for the same
+    reason: the manual posts have neither.
+    """
     name = (product.get("name_en") or product.get("name") or "").strip()
     description = (product.get("description_en")
                    or product.get("description") or "").strip()
-    if not description or description == name:
-        description = name
     discount = discount_fraction(product)
     discount_pct = round(discount * 100)
-    # Keep the title short: the three manual posts (web UI, ~50 chars)
-    # published fine; the API attempts had 150+ char titles. Run #4
-    # failed with an 81-char title, so title length is ruled out —
-    # the shortening stays anyway (better for search results, which
-    # truncate near 60 chars). Cut the name to ~60 chars at a word
-    # boundary.
-    short_name = name
-    if len(short_name) > 60:
-        cut = short_name[:60].rsplit(" ", 1)[0].strip()
-        short_name = cut or short_name[:60].strip()
     if discount_pct > 0:
-        title = "%s — %d%% Off on AliExpress" % (short_name, discount_pct)
+        suffix = " — %d%% Off on AliExpress" % discount_pct
     else:
-        title = "%s on AliExpress" % short_name
+        suffix = " on AliExpress"
+    # Total title length <= 55 chars (the manual posts are 51-55).
+    # Cut the name at a word boundary to fit; fall back to a hard
+    # cut if the first word alone is too long.
+    max_name = 55 - len(suffix)
+    short_name = name
+    if len(short_name) > max_name:
+        cut = short_name[:max_name].rsplit(" ", 1)[0].strip()
+        short_name = cut or short_name[:max_name].strip()
+    title = "%s%s" % (short_name, suffix)
 
     parts = []
     image = (product.get("image") or "").strip()
     if image:
         parts.append('<p><img src="%s" alt="%s" /></p>'
                      % (html.escape(image, quote=True),
-                        html.escape(name, quote=True)))
-    parts.append("<p>%s</p>" % html.escape(description))
+                        html.escape(short_name, quote=True)))
+    # A real description only: finder products carry no description,
+    # so description == name there — repeating the name as a
+    # paragraph adds nothing (the manual posts have a real sentence).
+    if description and description != name:
+        parts.append("<p>%s</p>" % html.escape(description))
     price = money(product.get("price_usd"))
     old_price = money(product.get("old_price_usd"))
     if price:
@@ -275,10 +291,6 @@ def build_post(product):
     if rating:
         parts.append("<p><strong>Rating:</strong> %s</p>"
                      % html.escape(str(rating)))
-    sales_note = (product.get("sales_note_en")
-                  or product.get("sales_note") or "").strip()
-    if sales_note:
-        parts.append("<p>%s</p>" % html.escape(sales_note))
     parts.append('<p><a href="%s">Buy on AliExpress</a></p>'
                  % html.escape(product["affiliate_link"], quote=True))
     parts.append("<p>%s</p>" % DISCLOSURE)
