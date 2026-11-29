@@ -411,6 +411,42 @@ class TestBloggerClient(unittest.TestCase):
         self.assertIn("Invalid Credentials", str(ctx.exception))
         self.assertEqual(ctx.exception.status, 401)
 
+    def test_exchange_refresh_token_error_shows_real_reason(self):
+        # REGRESSION (runs #1-#9 diagnosis, 2026-11-29): Google's
+        # token endpoint returns {"error": "invalid_grant", ...}
+        # where error is a STRING. The old _post_form called
+        # err.get() on it, raised AttributeError, and masked every
+        # token failure as the bare HTTP reason ("Bad Request") — so
+        # 9 runs failed with an identical message and the log could
+        # never tell a token failure from an insert failure.
+        import urllib.error
+        error_body = json.dumps(
+            {"error": "invalid_grant",
+             "error_description": "Bad Request"}).encode("utf-8")
+        http_error = urllib.error.HTTPError(
+            "https://oauth2.googleapis.com/token", 400,
+            "Bad Request", {}, io.BytesIO(error_body))
+        with mock.patch("urllib.request.urlopen",
+                        side_effect=http_error):
+            with self.assertRaises(BloggerApiError) as ctx:
+                exchange_refresh_token("cid", "csecret", "refresh")
+        self.assertIn("invalid_grant", str(ctx.exception))
+        self.assertEqual(ctx.exception.status, 400)
+
+    def test_insert_post_string_error_body_does_not_crash(self):
+        # Same string-error shape through the insert path: it must
+        # surface as a BloggerApiError, never an AttributeError.
+        import urllib.error
+        error_body = json.dumps({"error": "something"}).encode("utf-8")
+        http_error = urllib.error.HTTPError(
+            "https://x", 400, "Bad Request", {}, io.BytesIO(error_body))
+        with mock.patch("urllib.request.urlopen",
+                        side_effect=http_error):
+            with self.assertRaises(BloggerApiError) as ctx:
+                insert_post("1", "ya29.test", "T", "<p>B</p>")
+        self.assertIn("something", str(ctx.exception))
+        self.assertEqual(ctx.exception.status, 400)
+
 
 class TestFinderStamping(unittest.TestCase):
     def test_to_store_product_stamps_created_at_sales_commission(self):

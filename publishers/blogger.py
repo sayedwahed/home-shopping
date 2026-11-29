@@ -80,11 +80,18 @@ def _post_json(url, payload, headers=None, timeout=TIMEOUT):
             body = json.loads(exc.read().decode("utf-8"))
         except Exception:  # noqa: BLE001 - fall back to the HTTP reason
             raise BloggerApiError(exc.reason, status=exc.code) from exc
+        # Blogger's insert errors carry error as a dict, but be
+        # robust to a string (see _post_form: a string .get() raised
+        # AttributeError and masked the real reason).
         err = body.get("error", {})
-        message = err.get("message") or str(err) or exc.reason
-        # Google's 400s carry the real reason in error.errors[]
-        # (e.g. which field is invalid); "Bad Request" alone hides it.
-        details = err.get("errors") or []
+        if isinstance(err, str):
+            message = err or exc.reason
+            details = []
+        else:
+            message = err.get("message") or str(err) or exc.reason
+            # Google's 400s carry the real reason in error.errors[]
+            # (e.g. which field is invalid); "Bad Request" alone hides it.
+            details = err.get("errors") or []
         bits = []
         for d in details:
             if isinstance(d, dict):
@@ -109,11 +116,31 @@ def _post_form(url, fields, timeout=TIMEOUT):
     except urllib.error.HTTPError as exc:
         try:
             body = json.loads(exc.read().decode("utf-8"))
-            err = body.get("error", {})
-            message = err.get("error_description") or err.get("error") \
-                or str(err) or exc.reason
         except Exception:  # noqa: BLE001 - fall back to the HTTP reason
-            message = exc.reason
+            raise BloggerApiError(exc.reason, status=exc.code) from exc
+        # Google's token endpoint returns {"error": "invalid_grant",
+        # "error_description": "..."} — error is a STRING, not a
+        # dict. The old code called err.get(...) on that string,
+        # which raised AttributeError and masked EVERY token failure
+        # (invalid_grant / invalid_client) as the bare HTTP reason
+        # ("Bad Request") — so 9 runs failed with an identical
+        # message and the log could never tell a token failure from
+        # an insert failure (runs #1-#9, 2026-11-29). Surface the
+        # real reason.
+        err = body.get("error", {})
+        if isinstance(err, str):
+            # The error CODE is the informative part ("invalid_grant",
+            # "invalid_client", ...). Google's error_description for
+            # token failures is literally "Bad Request" — useless on
+            # its own, so it is only appended when it says more.
+            message = err
+            desc = body.get("error_description")
+            if desc and desc not in (err, "Bad Request"):
+                message = "%s: %s" % (err, desc)
+            message = message or exc.reason
+        else:
+            message = (err.get("error_description")
+                       or err.get("error") or str(err) or exc.reason)
         raise BloggerApiError(message, status=exc.code) from exc
     except urllib.error.URLError as exc:
         raise BloggerApiError("network error: %s" % exc.reason) from exc
