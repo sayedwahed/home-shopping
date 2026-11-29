@@ -72,6 +72,43 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+def rank_by_clicks(products, click_counts, limit=8):
+    """Catalog products ordered by real /go click counts (Wave 3 #12).
+
+    `products` are _apply_pricing dicts (the live catalog); `click_counts`
+    is a list of (product_id, clicks) pairs (from
+    store_db.clicks_per_product, already click-ordered — the helper
+    re-sorts defensively so the ranking holds whatever the caller
+    passes). Only products still in the catalog are returned,
+    zero-click products never appear, and the row is capped at `limit`.
+    Returns [] when there is no click data at all — the "Customers also
+    viewed" row is then hidden entirely. Only click counts are used
+    here; no click detail is ever exposed.
+    """
+    by_id = {p["id"]: p for p in products}
+    ranked = []
+    for product_id, n in sorted(click_counts, key=lambda c: -c[1]):
+        if n <= 0:
+            continue
+        product = by_id.get(product_id)
+        if product is None:
+            continue
+        ranked.append(product)
+        if len(ranked) >= limit:
+            break
+    return ranked
+
+
+def collection_row(products, predicate, limit=8, minimum=3):
+    """One occasion-collection row (Wave 3 #16) from real products only.
+
+    Returns the first `limit` products matching `predicate`, or [] when
+    fewer than `minimum` match — the row is then skipped entirely.
+    """
+    row = [p for p in products if predicate(p)][:limit]
+    return row if len(row) >= minimum else []
+
+
 def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get(
@@ -98,6 +135,20 @@ def create_app():
             session["country"] = geo.detect_country(geo.client_ip(request))
         g.locale = geo.active_locale()
         g.country = session.get("country", geo.DEFAULT_COUNTRY)
+
+    @app.context_processor
+    def _inject_categories():
+        # Wave 3 #13: the header category nav + mega menu need the
+        # category list on EVERY page, not just the homepage (index()
+        # used to be the only route passing `categories`). Cheap
+        # DISTINCT query; empty list if no DB is attached.
+        conn = getattr(g, "db", None)
+        if conn is None:
+            return {"categories": []}
+        try:
+            return {"categories": store_db.get_categories(conn)}
+        except Exception:  # noqa: BLE001 - nav must never break a page
+            return {"categories": []}
 
     @app.teardown_request
     def _teardown_request(_exc=None):
@@ -330,6 +381,25 @@ def create_app():
             [p for p in all_products
              if p.get("price_usd") is not None and p["price_usd"] < 10],
             key=lambda p: p["price_usd"])[:8]
+        # Wave 3 #12: Customers also viewed — real /go click counts
+        # only (counts, never click detail). Hidden when there is no
+        # click data yet.
+        click_counts = [
+            (row["product_id"], row["n"])
+            for row in store_db.clicks_per_product(g.db)
+            if row["n"] > 0
+        ]
+        also_viewed = rank_by_clicks(all_products, click_counts)
+        # Wave 3 #16: occasion collections from real products only;
+        # a row with fewer than 3 products is dropped entirely.
+        gifts_under_10 = collection_row(
+            all_products,
+            lambda p: p.get("price_usd") is not None
+            and p["price_usd"] <= 10)
+        gaming_setup = collection_row(
+            all_products, lambda p: p.get("category") == "Gaming")
+        home_office = collection_row(
+            all_products, lambda p: p.get("category") == "Office")
         return render_template(
             "index.html",
             products=page_products,
@@ -352,6 +422,10 @@ def create_app():
             show_rails=show_rails,
             top_deals=top_deals,
             under_10=under_10,
+            also_viewed=also_viewed,
+            gifts_under_10=gifts_under_10,
+            gaming_setup=gaming_setup,
+            home_office=home_office,
         )
 
     @app.route("/product/<product_id>")

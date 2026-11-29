@@ -60,6 +60,25 @@
     setCart(cart);
   }
 
+  /* --- cart savings (wave 3 #11): real money only. Sums
+     (old - price) * qty over cart items that actually carry an old
+     price higher than the current price. Items without an old price
+     (including items stored before old prices were saved) contribute
+     nothing — never backfilled or guessed. Pure function, so it can
+     be unit-tested outside the browser. --- */
+  function cartSavings(cart) {
+    var saved = 0;
+    cart.forEach(function (item) {
+      var old = Number(item.old);
+      var price = Number(item.price) || 0;
+      var qty = item.qty || 1;
+      if (item.old != null && isFinite(old) && old > price) {
+        saved += (old - price) * qty;
+      }
+    });
+    return Math.round(saved * 100) / 100;
+  }
+
   function updateBadge() {
     var n = 0;
     getCart().forEach(function (i) { n += i.qty; });
@@ -192,11 +211,26 @@
     det.className = "btn ghost";
     det.href = "/product/" + it.id;
     det.textContent = tr("details", "Details");
+    var add = document.createElement("button");
+    add.type = "button";
+    add.className = "btn dark";
+    add.setAttribute("data-add-to-cart", "");
+    add.setAttribute("data-id", it.id);
+    add.setAttribute("data-title", it.title);
+    add.setAttribute("data-price", it.price);
+    add.setAttribute("data-image", it.image || "");
+    if (it.category) add.setAttribute("data-category", it.category);
+    if (it.old) add.setAttribute("data-old", it.old);
+    if (it.rating) add.setAttribute("data-rating", it.rating);
+    if (it.discount) add.setAttribute("data-discount", it.discount);
+    if (it.reviews) add.setAttribute("data-reviews", it.reviews);
+    add.textContent = tr("add_to_cart", "Add to Cart");
     var buy = document.createElement("a");
     buy.className = "btn red";
     buy.href = "/go/" + it.id;
     buy.textContent = tr("buy_on", "Buy on AliExpress");
     btns.appendChild(det);
+    btns.appendChild(add);
     btns.appendChild(buy);
     if (showRemove) {
       var rm = document.createElement("button");
@@ -307,6 +341,21 @@
     });
     var totalEl = document.getElementById("cartTotal");
     if (totalEl) totalEl.textContent = money(total);
+    /* Savings line (wave 3 #11): shown only when the cart really
+       saves money; hidden entirely when the total saving is $0. */
+    var savingsEl = document.getElementById("cartSavings");
+    if (savingsEl) {
+      var saved = cartSavings(cart);
+      if (saved > 0) {
+        savingsEl.textContent =
+          tr("cart_savings", "You save %s in this cart")
+            .replace("%s", money(saved));
+        savingsEl.hidden = false;
+      } else {
+        savingsEl.textContent = "";
+        savingsEl.hidden = true;
+      }
+    }
   }
 
   function openDrawer() {
@@ -405,18 +454,112 @@
     var overlay = document.getElementById("overlay");
     if (overlay) overlay.addEventListener("click", closeDrawer);
 
-    document.querySelectorAll("[data-add-to-cart]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        addToCart({
-          id: btn.getAttribute("data-id"),
-          title: btn.getAttribute("data-title"),
-          price: parseFloat(btn.getAttribute("data-price")),
-          image: btn.getAttribute("data-image") || ""
-        });
-        var original = btn.textContent;
-        btn.textContent = tr("added", "Added to cart ✓");
-        setTimeout(function () { btn.textContent = original; }, 1200);
+    /* Mega menu (wave 3 #13): tap/click toggles — never hover-only, so
+       it works on touch. Escape closes and returns focus to the
+       trigger; clicking outside or tabbing away closes it too. The
+       panel also opens on :hover / :focus-within via CSS on desktop. */
+    var megaMenu = document.getElementById("megaMenu");
+    var megaTrigger = document.getElementById("megaTrigger");
+    var catsNav = document.getElementById("cats");
+    function setMega(open) {
+      if (!megaMenu) return;
+      megaMenu.classList.toggle("open", open);
+      if (megaTrigger) {
+        megaTrigger.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      /* Lets the panel escape the horizontally scrolling category row
+         on small screens while it is open. */
+      if (catsNav) catsNav.classList.toggle("menu-open", open);
+    }
+    if (megaTrigger && megaMenu) {
+      megaTrigger.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        setMega(!megaMenu.classList.contains("open"));
       });
+      megaMenu.addEventListener("focusout", function (ev) {
+        if (!megaMenu.contains(ev.relatedTarget)) setMega(false);
+      });
+      document.addEventListener("click", function (ev) {
+        if (megaMenu.classList.contains("open")
+            && !megaMenu.contains(ev.target)) setMega(false);
+      });
+    }
+
+    /* Image zoom lightbox (wave 3 #18): any [data-zoom-trigger] on the
+       product page (zoom button, plain/fallback image, showcase) opens
+       the full-size product image. Close via the button, clicking the
+       backdrop, or Escape; focus returns to the trigger that opened
+       it. The seller video and the showcase keep working untouched —
+       the video element itself is never a zoom trigger. */
+    var lightbox = document.getElementById("imageLightbox");
+    var lightboxImg = document.getElementById("lightboxImg");
+    var lastZoomTrigger = null;
+    function openLightbox(src, trigger) {
+      if (!lightbox) return;
+      lastZoomTrigger = trigger || null;
+      if (lightboxImg && src) lightboxImg.src = src;
+      lightbox.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      var closeBtn = lightbox.querySelector("[data-lightbox-close]");
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeLightbox() {
+      if (!lightbox || lightbox.classList.contains("hidden")) return;
+      lightbox.classList.add("hidden");
+      document.body.style.overflow = "";
+      if (lastZoomTrigger && lastZoomTrigger.focus) {
+        lastZoomTrigger.focus();
+      }
+      lastZoomTrigger = null;
+    }
+    document.querySelectorAll("[data-zoom-trigger]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        openLightbox(el.getAttribute("data-full-image"), el);
+      });
+    });
+    if (lightbox) {
+      lightbox.addEventListener("click", function (ev) {
+        if (ev.target === lightbox) closeLightbox();
+      });
+      lightbox.querySelectorAll("[data-lightbox-close]").forEach(function (btn) {
+        btn.addEventListener("click", closeLightbox);
+      });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      if (lightbox && !lightbox.classList.contains("hidden")) {
+        closeLightbox();
+      } else if (megaMenu && megaMenu.classList.contains("open")) {
+        setMega(false);
+        if (megaTrigger) megaTrigger.focus();
+      }
+    });
+
+    /* Quick Add (wave 3 #6): event delegation, not a one-time
+       querySelectorAll — product cards also render after page load
+       (wishlist / recently-viewed strips built by buildCard), and
+       delegation picks those buttons up too. itemFromButton carries
+       the full fields (incl. old price) into the cart. On the product
+       page the button itself carries only id/title/price/image, so
+       missing fields are filled from the ancestor [data-product-view]
+       that holds them. */
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest
+        ? ev.target.closest("[data-add-to-cart]") : null;
+      if (!btn) return;
+      var item = itemFromButton(btn);
+      var host = btn.closest("[data-product-view]");
+      if (host) {
+        var hostItem = itemFromButton(host);
+        ["category", "old", "rating", "discount", "reviews"]
+          .forEach(function (k) {
+            if (item[k] == null || item[k] === "") item[k] = hostItem[k];
+          });
+      }
+      addToCart(item);
+      var original = btn.textContent;
+      btn.textContent = tr("added", "Added to cart ✓");
+      setTimeout(function () { btn.textContent = original; }, 1200);
     });
 
     document.querySelectorAll("[data-wishlist-toggle]").forEach(function (btn) {

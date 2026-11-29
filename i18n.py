@@ -817,6 +817,86 @@ STRINGS = {
         "es": "Modo claro",
         "ar": "الوضع الفاتح",
     },
+    "also_viewed": {
+        "en": "Customers also viewed",
+        "fr": "Les clients ont aussi vu",
+        "es": "Los clientes también vieron",
+        "ar": "شاهده عملاء آخرون أيضًا",
+    },
+    "also_viewed_sub": {
+        "en": "The most-clicked products in the store.",
+        "fr": "Les produits les plus cliqués de la boutique.",
+        "es": "Los productos más visitados de la tienda.",
+        "ar": "أكثر المنتجات نقرًا في المتجر.",
+    },
+    "gifts_under_10": {
+        "en": "Gifts under $10",
+        "fr": "Idées cadeaux à moins de 10 $",
+        "es": "Regalos por menos de $10",
+        "ar": "هدايا بأقل من 10$",
+    },
+    "gifts_under_10_sub": {
+        "en": "Small gifts, small prices — all under ten dollars.",
+        "fr": "Petits cadeaux, petits prix — tous à moins de dix dollars.",
+        "es": "Pequeños regalos, precios pequeños — todos por menos de diez dólares.",
+        "ar": "هدايا صغيرة بأسعار صغيرة — كلها بأقل من عشرة دولارات.",
+    },
+    "gaming_setup": {
+        "en": "Gaming setup",
+        "fr": "Setup gaming",
+        "es": "Setup gaming",
+        "ar": "تجهيزات الألعاب",
+    },
+    "gaming_setup_sub": {
+        "en": "Gear for your gaming setup.",
+        "fr": "L'équipement pour votre setup gaming.",
+        "es": "Accesorios para tu setup gaming.",
+        "ar": "معدات لتجهيز الألعاب الخاص بك.",
+    },
+    "home_office": {
+        "en": "Home office",
+        "fr": "Bureau à domicile",
+        "es": "Oficina en casa",
+        "ar": "مكتب منزلي",
+    },
+    "home_office_sub": {
+        "en": "Everything for a comfortable home office.",
+        "fr": "Tout pour un bureau à domicile confortable.",
+        "es": "Todo para una oficina en casa cómoda.",
+        "ar": "كل ما تحتاجه لمكتب منزلي مريح.",
+    },
+    # --- wave 3 #14: value-proposition strip (honest claims only) --------
+    "value_prop_buyer": {
+        "en": "Buyer Protection on AliExpress",
+        "fr": "Protection des acheteurs sur AliExpress",
+        "es": "Protección al comprador en AliExpress",
+        "ar": "حماية المشتري على علي إكسبريس",
+    },
+    "value_prop_discounts": {
+        "en": "Real discounts",
+        "fr": "Vraies réductions",
+        "es": "Descuentos reales",
+        "ar": "خصومات حقيقية",
+    },
+    "value_prop_daily": {
+        "en": "New deals daily",
+        "fr": "Nouvelles offres chaque jour",
+        "es": "Nuevas ofertas cada día",
+        "ar": "عروض جديدة كل يوم",
+    },
+    # --- wave 3 #18: product image zoom -----------------------------------
+    "zoom_image": {
+        "en": "View larger image",
+        "fr": "Voir l'image en grand",
+        "es": "Ver la imagen más grande",
+        "ar": "عرض الصورة بحجم أكبر",
+    },
+    "zoom_close": {
+        "en": "Close image viewer",
+        "fr": "Fermer la visionneuse d'image",
+        "es": "Cerrar el visor de imágenes",
+        "ar": "إغلاق عارض الصور",
+    },
 }
 
 # Strings the client-side cart drawer needs (injected as window.HS_I18N).
@@ -825,6 +905,8 @@ JS_KEYS = (
     "buy_on",
     "remove",
     "added",
+    "add_to_cart",
+    "cart_savings",
     "copied",
     "enable_notif",
     "notif_on",
@@ -859,6 +941,18 @@ JS_STRINGS = {
         "fr": "Ajouté au panier ✓",
         "es": "Añadido al carrito ✓",
         "ar": "أُضيف إلى السلة ✓",
+    },
+    "add_to_cart": {
+        "en": "Add to Cart",
+        "fr": "Ajouter au panier",
+        "es": "Añadir al carrito",
+        "ar": "أضف إلى السلة",
+    },
+    "cart_savings": {
+        "en": "You save %s in this cart",
+        "fr": "Vous économisez %s dans ce panier",
+        "es": "Ahorras %s en este carrito",
+        "ar": "وفّرت %s في هذه السلة",
     },
     "copied": {
         "en": "Copied!",

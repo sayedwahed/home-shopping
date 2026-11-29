@@ -13,7 +13,7 @@
 <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/app-logo-512.png{% endblock %}">
 <meta property="og:url" content="{{ base_url }}{{ request.path }}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
@@ -40,6 +40,29 @@
     <button class="cart-btn" id="cartBtn" type="button">🛒 {{ t('cart') }} <span class="n" id="cartCount" style="display:none">0</span></button>
   </div>
   <nav class="cats" id="cats">
+    {# Wave 3 #13 mega menu: same `categories` list the pill nav below
+       uses (DB-driven, passed by the index route — never hardcoded),
+       plus the homepage Top Deals / New arrivals sections. The button
+       toggles on tap/click (JS); hover/focus-within also opens it on
+       desktop. On pages other than the homepage `categories` is empty
+       and the menu still shows All + the two featured links. #}
+    <div class="mega-menu" id="megaMenu">
+      <button class="mega-trigger" type="button" id="megaTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="megaPanel">☰ {{ t('nav_categories') }} <span class="mega-caret" aria-hidden="true">▾</span></button>
+      <div class="mega-panel" id="megaPanel">
+        <div class="mega-col">
+          <div class="mega-heading">{{ t('nav_categories') }}</div>
+          <a href="{{ url_for('index') }}" role="menuitem">{{ t('all') }}</a>
+          {% for c in categories|default([]) %}
+          <a href="{{ url_for('index', cat=c) }}" role="menuitem">{{ cat_label(c) }}</a>
+          {% endfor %}
+        </div>
+        <div class="mega-col">
+          <div class="mega-heading">{{ t('featured') }}</div>
+          <a href="{{ url_for('index') }}#top-deals" role="menuitem">{{ t('top_deals') }}</a>
+          <a href="{{ url_for('index') }}#new-arrivals" role="menuitem">{{ t('new_arrivals') }}</a>
+        </div>
+      </div>
+    </div>
     <a href="{{ url_for('index') }}" class="{{ 'on' if cat|default('all') == 'all' else '' }}">{{ t('all') }}</a>
     {% for c in categories|default([]) %}
     <a href="{{ url_for('index', cat=c) }}" class="{{ 'on' if cat|default('all') == c else '' }}">{{ cat_label(c) }}</a>
@@ -61,6 +84,7 @@
   <header><span>{{ t('drawer_title') }}</span><button id="drawerClose" type="button">✕</button></header>
   <div class="items" id="cartItems"></div>
   <div class="foot">
+    <div class="savings" id="cartSavings" hidden></div>
     <div class="total"><span>{{ t('drawer_total') }}</span><span id="cartTotal">$0.00</span></div>
     <div class="note">{{ t('drawer_note') }}</div>
   </div>
@@ -74,6 +98,6 @@
 </nav>
 
 <script>window.HS_I18N = {{ js_i18n|tojson }};</script>
-<script src="{{ url_for('static', filename='js/store.js') }}?v=6"></script>
+<script src="{{ url_for('static', filename='js/store.js') }}?v=7"></script>
 </body>
 </html>

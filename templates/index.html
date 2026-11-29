@@ -18,6 +18,11 @@
 </div></section>
 
 <div class="wrap">
+  {# Wave 3 #14 value strip: one honest line, directly under the hero
+     and above the rails. Every claim is already true of the store. #}
+  <div class="value-strip">
+    <span>{{ t('value_prop_buyer') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_discounts') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_daily') }}</span>
+  </div>
   <div class="cols">
     <a class="col electronics" href="{{ url_for('index', cat='Electronics') }}"><h3>{{ cat_label('Electronics') }}</h3><span>🔧 · {{ t('shop_now') }}</span></a>
     <a class="col fashion" href="{{ url_for('index', cat='Fashion') }}"><h3>{{ cat_label('Fashion') }}</h3><span>⌚ · {{ t('shop_now') }}</span></a>
@@ -27,7 +32,7 @@
   <h2 class="sec-title" id="products">{{ t('featured') }}</h2>
   <p class="sec-sub">{{ t('featured_sub') }}</p>
   {% if show_newest %}
-  <h2 class="sec-title">{{ t('new_arrivals') }}</h2>
+  <h2 class="sec-title" id="new-arrivals">{{ t('new_arrivals') }}</h2>
   <p class="sec-sub">{{ t('new_arrivals_sub') }}</p>
   <main class="grid">
     {% for p in newest %}
@@ -80,7 +85,7 @@
 
   {% if show_rails %}
   {% if top_deals %}
-  <h2 class="sec-title">{{ t('top_deals') }}</h2>
+  <h2 class="sec-title" id="top-deals">{{ t('top_deals') }}</h2>
   <p class="sec-sub">{{ t('top_deals_sub') }}</p>
   <main class="grid">
     {% for p in top_deals %}
@@ -93,6 +98,42 @@
   <p class="sec-sub">{{ t('under_10_sub') }}</p>
   <main class="grid">
     {% for p in under_10 %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% if also_viewed %}
+  <h2 class="sec-title">{{ t('also_viewed') }}</h2>
+  <p class="sec-sub">{{ t('also_viewed_sub') }}</p>
+  <main class="grid">
+    {% for p in also_viewed %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% if gifts_under_10 %}
+  <h2 class="sec-title">{{ t('gifts_under_10') }}</h2>
+  <p class="sec-sub">{{ t('gifts_under_10_sub') }}</p>
+  <main class="grid">
+    {% for p in gifts_under_10 %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% if gaming_setup %}
+  <h2 class="sec-title">{{ t('gaming_setup') }}</h2>
+  <p class="sec-sub">{{ t('gaming_setup_sub') }}</p>
+  <main class="grid">
+    {% for p in gaming_setup %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% endif %}
+  {% if home_office %}
+  <h2 class="sec-title">{{ t('home_office') }}</h2>
+  <p class="sec-sub">{{ t('home_office_sub') }}</p>
+  <main class="grid">
+    {% for p in home_office %}
     {{ product_card(p, new_ids, best_seller_id) }}
     {% endfor %}
   </main>

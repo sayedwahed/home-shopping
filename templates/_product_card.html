@@ -29,7 +29,7 @@
     <div class="btns">
       <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
       {% if not compact %}
-      <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}">{{ t('add_to_cart') }}</button>
+      <button class="btn dark" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}" data-category="{{ p['category'] }}" data-old="{{ p['old_price_usd'] or '' }}" data-rating="{{ p['rating'] or '' }}" data-discount="{{ p['discount_percent'] or '' }}" data-reviews="{{ p['reviews'] or '' }}">{{ t('add_to_cart') }}</button>
       {% endif %}
       <a class="btn red" href="{{ url_for('go_page', product_id=p['id']) }}">{{ t('buy_now') }}</a>
     </div>

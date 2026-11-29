@@ -45,13 +45,13 @@
       <video class="pvideo" controls preload="metadata" poster="{{ optimized_image(product['image_url'], product['id'], 800) }}" data-video-fallback="pvideo-fallback">
         <source src="{{ product['video_url'] }}" type="video/mp4">
       </video>
-      <img id="pvideo-fallback" src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}" style="display:none">
+      <img id="pvideo-fallback" src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}" style="display:none" data-zoom-trigger data-full-image="{{ product['image_url'] }}">
       <div class="media-label">{{ t('video_label') }}</div>
       {% elif product['images'] %}
       {# No seller video: animated showcase over the product's OWN images
          (Ken Burns zoom + crossfade, driven by store.js; price/discount
          overlay is honest data from the product, never invented). #}
-      <div class="showcase" data-showcase data-interval="5000">
+      <div class="showcase" data-showcase data-interval="5000" data-zoom-trigger data-full-image="{{ product['image_url'] }}">
         {% for img in product['images'] %}
         {% set frame_id = product['id'] if loop.first else (product['id'] ~ '-g' ~ loop.index0) %}
         <img class="show-frame{% if loop.first %} on{% endif %}" src="{{ optimized_image(img, frame_id, 800) }}" alt="{{ product['title'] }}"{% if not loop.first %} loading="lazy"{% endif %}>
@@ -60,8 +60,13 @@
         <div class="media-label">{{ t('showcase_label') }}</div>
       </div>
       {% else %}
-      <img src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}">
+      <img src="{{ optimized_image(product['image_url'], product['id'], 800) }}" alt="{{ product['title'] }}" data-zoom-trigger data-full-image="{{ product['image_url'] }}">
       {% endif %}
+      {# Wave 3 #18: click-to-zoom. The button is the keyboard-accessible
+         trigger (the images above are clickable too); it opens the
+         lightbox below with the full-size product image. The seller
+         video and the Ken Burns showcase keep working untouched. #}
+      <button class="zoom-btn" type="button" data-zoom-trigger data-full-image="{{ product['image_url'] }}" aria-label="{{ t('zoom_image') }}">🔍</button>
     </div>
     <div>
       <div class="cat" style="font-size:12px;color:#666;margin-bottom:5px">{{ cat_label(product['category']) }}</div>
@@ -91,6 +96,14 @@
       </div>
       <p style="font-size:12px;color:#888;margin-top:14px">{{ t('disclosure') }}</p>
     </div>
+  </div>
+
+  {# Wave 3 #18 image lightbox: full-size product image, closable via
+     the button, clicking the backdrop, or Escape (store.js). Focus
+     returns to the trigger that opened it. Hidden until opened. #}
+  <div class="lightbox hidden" id="imageLightbox" role="dialog" aria-modal="true" aria-label="{{ t('zoom_image') }}">
+    <button class="lightbox-close" type="button" data-lightbox-close aria-label="{{ t('zoom_close') }}">✕</button>
+    <img id="lightboxImg" src="{{ product['image_url'] }}" alt="{{ product['title'] }}">
   </div>
 
   {% if bundle %}

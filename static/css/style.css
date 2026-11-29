@@ -163,6 +163,7 @@ footer.site{background:var(--footer-bg);color:var(--footer-text);margin-top:30px
 .ci .rm{border:0;background:none;color:#c00;cursor:pointer;font-size:12px;padding:0}
 .drawer .foot{padding:16px;border-top:1px solid var(--line)}
 .drawer .total{display:flex;justify-content:space-between;font-weight:900;font-size:16px;margin-bottom:10px}
+.drawer .savings{color:var(--sage);font-weight:700;font-size:14px;margin-bottom:10px}
 .drawer .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
 .overlay{position:fixed;inset:0;background:rgba(34,48,31,.45);z-index:55}
 .overlay.hidden{display:none}
@@ -298,3 +299,47 @@ html[data-theme="dark"] .badge-best{background:#e8a13a;color:#22301f}
 .showcase .media-label{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff}
 [dir="rtl"] .show-chip{left:auto;right:12px}
 [dir="rtl"] .showcase .media-label{right:auto;left:10px}
+
+/* --- Wave 3 #13: mega menu (header category dropdown) ------------------ */
+/* Panel positioning uses inset-inline-start so it flips automatically
+   in RTL; colours come from the theme variables, so dark mode flips
+   with no extra overrides. */
+.mega-menu{position:relative;flex:0 0 auto}
+.mega-trigger{padding:8px 18px;border:1px solid var(--line);background:var(--surface);border-radius:999px;cursor:pointer;font-size:14px;font-family:inherit;font-weight:700;color:var(--sage-ink);display:inline-flex;align-items:center;gap:6px}
+.mega-trigger:hover,.mega-trigger:focus-visible{border-color:var(--sage);outline:2px solid var(--sage);outline-offset:2px}
+.mega-trigger[aria-expanded="true"]{background:var(--sage);color:#fff;border-color:var(--sage)}
+.mega-caret{font-size:11px}
+.mega-panel{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:70;display:none;min-width:280px;max-width:92vw;max-height:min(70vh,480px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:10px 0}
+.mega-menu.open .mega-panel,.mega-menu:hover .mega-panel,.mega-menu:focus-within .mega-panel{display:flex;gap:0}
+.mega-col{flex:1;min-width:160px;padding:4px 0}
+.mega-col + .mega-col{border-inline-start:1px solid var(--line)}
+.mega-heading{padding:8px 18px 6px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.mega-panel a{display:block;padding:9px 18px;text-decoration:none;font-size:14px;color:var(--sage-ink)}
+.mega-panel a:hover,.mega-panel a:focus-visible{background:var(--sage-soft);color:var(--sage-dark);outline:none}
+html[data-theme="dark"] .mega-panel a:hover,html[data-theme="dark"] .mega-panel a:focus-visible{color:#d6e4cd}
+
+/* --- Wave 3 #14: value-proposition strip (homepage, under the hero) --- */
+.value-strip{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--sage-soft);border:1px solid var(--border-soft);border-radius:999px;padding:10px 20px;margin:16px 0 0;font-size:14px;font-weight:700;color:var(--sage-dark);text-align:center}
+html[data-theme="dark"] .value-strip{color:#cfe3c6}
+.value-sep{color:var(--muted);font-weight:400}
+
+/* --- Wave 3 #18: product image zoom (lightbox) ------------------------- */
+.pd .pimg{position:relative}
+.pd .pimg [data-zoom-trigger]{cursor:zoom-in}
+.zoom-btn{position:absolute;bottom:12px;inset-inline-end:12px;z-index:5;width:42px;height:42px;border:0;border-radius:50%;background:var(--surface);color:var(--sage-ink);font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(34,48,31,.25);display:flex;align-items:center;justify-content:center}
+.zoom-btn:hover{transform:scale(1.08)}
+.zoom-btn:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.lightbox{position:fixed;inset:0;z-index:80;background:rgba(20,26,19,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.lightbox.hidden{display:none}
+.lightbox img{max-width:min(92vw,900px);max-height:88vh;object-fit:contain;border-radius:12px;box-shadow:var(--shadow-lg);cursor:default;background:var(--img-bg)}
+.lightbox-close{position:absolute;top:16px;inset-inline-end:16px;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--sage-ink);font-size:19px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.lightbox-close:hover{transform:scale(1.08)}
+.lightbox-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* Mega menu on small screens: the panel must escape the horizontally
+   scrolling category row, so the row stops clipping while it is open. */
+@media(max-width:640px){
+  nav.cats.menu-open{overflow:visible}
+  .mega-panel{position:absolute;min-width:min(320px,92vw)}
+  .value-strip{border-radius:16px;font-size:13px;padding:10px 14px}
+}
