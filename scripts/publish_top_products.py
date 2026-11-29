@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Publish the store's top new products to the Blogger blog.
 
-One post per product, top 3 new products a day (owner's decision
-2026-11-28). Runs in the daily find-products workflow, right after
-the finder merges new products into data/products.json.
+One post per product, top 5 new products a day (owner's decision
+2026-11-28, raised 3 -> 5 on 2026-11-29 for more Google visibility:
+more indexed posts = more search terms covered). Runs in the daily
+find-products workflow, right after the finder merges new products
+into data/products.json.
 
 SELECTION:
 * Only products that have never been published (not in
@@ -66,13 +68,13 @@ convention as the finder). The refresh token is minted once with
 scripts/blogger_auth.py.
 
 Usage:
-    python scripts/publish_top_products.py [--dry-run] [--max 3]
+    python scripts/publish_top_products.py [--dry-run] [--max 5]
         [--link-mode affiliate|store]
         --dry-run  print exactly what would be published (titles,
                    URLs, labels) without any network call. Still
                    requires the 4 env vars to be set (they may be
                    dummy values — nothing is sent anywhere).
-        --max N    publish at most N products this run (default 3).
+        --max N    publish at most N products this run (default 5).
         --link-mode  Buy link in the post: "affiliate" (the
                    s.click link, default) or "store" (the store's
                    own product page — bisect tool, see LINK-MODE
@@ -102,7 +104,7 @@ PRODUCTS_PATH = os.path.join(BASE_DIR, "data", "products.json")
 TRACKING_PATH = os.path.join(BASE_DIR, "data", "blog_posts.json")
 SKIP_PATH = os.path.join(BASE_DIR, "data", "blog_skip.json")
 
-DEFAULT_MAX = 3
+DEFAULT_MAX = 5
 # The 3 launch products predate created_at stamping; they were added
 # on the store's launch day. Missing created_at is treated as this
 # date (so they are "old", never "added today").
@@ -373,7 +375,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true",
                         help="Print what would be published; no network.")
     parser.add_argument("--max", type=int, default=DEFAULT_MAX,
-                        help="Max products to publish (default 3).")
+                        help="Max products to publish (default 5).")
     parser.add_argument("--link-mode", choices=LINK_MODES,
                         default=os.environ.get("BLOG_LINK_MODE",
                                                "affiliate"),
