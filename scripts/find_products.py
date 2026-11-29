@@ -60,13 +60,29 @@ MAX_PER_RUN = 50          # default cap of products added per --add run
 SLEEP_BETWEEN_CALLS = 0.6  # seconds, to respect API rate limits
 
 # Keywords searched with aliexpress.affiliate.product.query (3 pages each).
+# Broad coverage across the store's categories: electronics, home,
+# kitchen, phone accessories, fashion, fitness, beauty, car, toys,
+# sports, baby, pet, office, garden. Filters are NOT loosened here —
+# rating >= 4.5, orders >= 100, commission >= 5%, discount >= 20%.
+# First live run (2026-11-29): 10 keywords x 2 pages yielded only 4
+# qualifying products, so coverage was expanded ~4x instead.
 KEYWORDS = [
-    "electronics", "home gadgets", "kitchen gadgets", "phone accessories",
-    "fashion", "fitness", "beauty", "car accessories", "toys", "sports",
+    "electronics", "smart home", "led lights", "wireless earbuds",
+    "smart watch", "power bank",
+    "home gadgets", "kitchen gadgets", "home decor", "kitchen tools",
+    "home storage",
+    "phone accessories", "phone case",
+    "fashion", "men's fashion", "women's fashion", "jewelry", "watches",
+    "sunglasses",
+    "fitness", "beauty", "skincare",
+    "car accessories",
+    "toys", "sports", "outdoor",
+    "baby", "pet supplies",
+    "office supplies", "garden",
 ]
-PAGES_PER_KEYWORD = 2
+PAGES_PER_KEYWORD = 3
 PAGE_SIZE = 20
-HOT_PAGES = 2  # pages of aliexpress.affiliate.hotproduct.query
+HOT_PAGES = 4  # pages of aliexpress.affiliate.hotproduct.query
 
 FIELDS = (
     "product_id,product_title,product_main_image_url,"
