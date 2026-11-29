@@ -41,6 +41,21 @@ if it also fails, the cause is systemic (the affiliate link or the
 post template). A skipped product is never published and the skip
 is printed in the log. Remove an ID from the file to un-skip it.
 
+LINK-MODE BISECT (run #9): run #8 (2026-11-29) proved the manual
+shape was NOT the fix — the Y2k jacket failed with a 47-char title,
+no sales-note line, no name-as-description paragraph, single-word
+labels, on the new blog. Title, labels, blog and product are ALL
+ruled out now. The remaining prime suspect is the s.click affiliate
+link in the post body (Blogger's API may filter redirect/short
+links that the web UI accepts — the manual posts carry the same
+link and worked, but they were posted via the web UI, not the API).
+--link-mode store builds the post with a link to the store's own
+product page instead (https://home-shopping-opal.vercel.app/product/<id>)
+— the buyer still reaches AliExpress through the store's /go link,
+so the commission still flows. If store mode publishes, the link
+was the trigger; if it also fails, the cause is the template or
+the app/token, and the next bisect is a minimal post.
+
 AUTH: Blogger API v3 writes need OAuth 2.0 — a plain API key can
 only read public data (see publishers/blogger.py for the official
 doc citation). Secrets come ONLY from the environment:
@@ -52,11 +67,16 @@ scripts/blogger_auth.py.
 
 Usage:
     python scripts/publish_top_products.py [--dry-run] [--max 3]
+        [--link-mode affiliate|store]
         --dry-run  print exactly what would be published (titles,
                    URLs, labels) without any network call. Still
                    requires the 4 env vars to be set (they may be
                    dummy values — nothing is sent anywhere).
         --max N    publish at most N products this run (default 3).
+        --link-mode  Buy link in the post: "affiliate" (the
+                   s.click link, default) or "store" (the store's
+                   own product page — bisect tool, see LINK-MODE
+                   BISECT above). Also read from BLOG_LINK_MODE.
 """
 
 import argparse
@@ -90,6 +110,17 @@ LAUNCH_DATE = "2026-11-28"
 
 DISCLOSURE = ("This post contains affiliate links. We may earn a "
               "commission at no extra cost to you.")
+
+# Store-mode Buy link (bisect tool — see LINK-MODE BISECT above):
+# the post links to the store's own product page; the buyer reaches
+# AliExpress through the store's /go link, so the commission still
+# flows. Overridable via BLOG_STORE_URL.
+STORE_BASE_URL = os.environ.get(
+    "BLOG_STORE_URL", "https://home-shopping-opal.vercel.app").rstrip("/")
+STORE_DISCLOSURE = ("Shop via our store — buying through the link "
+                    "there may earn us a commission at no extra cost "
+                    "to you.")
+LINK_MODES = ("affiliate", "store")
 
 REQUIRED_ENV = ["BLOGGER_CLIENT_ID", "BLOGGER_CLIENT_SECRET",
                 "BLOGGER_REFRESH_TOKEN", "BLOGGER_BLOG_ID"]
@@ -232,7 +263,7 @@ def blog_label(category):
     return category.split()[0] if category.split() else "General"
 
 
-def build_post(product):
+def build_post(product, link_mode="affiliate"):
     """(title, html_body, labels) for one product. No invented claims.
 
     The shape copies the 3 MANUAL posts (web UI, all published fine):
@@ -248,7 +279,19 @@ def build_post(product):
     at 55 chars total, like the manual ones. The sales-note line and
     the name-as-description paragraph are dropped for the same
     reason: the manual posts have neither.
+
+    CORRECTION #2 (run #8, 2026-11-29): the manual shape was NOT
+    the fix either — the Y2k jacket failed with a 47-char title.
+    Title, labels, blog and product are all ruled out now. The
+    remaining prime suspect is the s.click affiliate link in the
+    body, so link_mode="store" builds the post with a link to the
+    store's own product page instead (see LINK-MODE BISECT above).
+    Only the Buy link and the disclosure change; title, labels,
+    image, price and rating are identical in both modes.
     """
+    if link_mode not in LINK_MODES:
+        raise ValueError("unknown link_mode %r (want affiliate|store)"
+                         % (link_mode,))
     name = (product.get("name_en") or product.get("name") or "").strip()
     description = (product.get("description_en")
                    or product.get("description") or "").strip()
@@ -291,9 +334,16 @@ def build_post(product):
     if rating:
         parts.append("<p><strong>Rating:</strong> %s</p>"
                      % html.escape(str(rating)))
-    parts.append('<p><a href="%s">Buy on AliExpress</a></p>'
-                 % html.escape(product["affiliate_link"], quote=True))
-    parts.append("<p>%s</p>" % DISCLOSURE)
+    if link_mode == "store":
+        buy_url = "%s/product/%s" % (STORE_BASE_URL,
+                                     product.get("id", ""))
+        parts.append('<p><a href="%s">View this deal on Home Shopping'
+                     '</a></p>' % html.escape(buy_url, quote=True))
+        parts.append("<p>%s</p>" % STORE_DISCLOSURE)
+    else:
+        parts.append('<p><a href="%s">Buy on AliExpress</a></p>'
+                     % html.escape(product["affiliate_link"], quote=True))
+        parts.append("<p>%s</p>" % DISCLOSURE)
 
     category = (product.get("category_en") or product.get("category")
                 or "General").strip()
@@ -324,6 +374,12 @@ def main(argv=None):
                         help="Print what would be published; no network.")
     parser.add_argument("--max", type=int, default=DEFAULT_MAX,
                         help="Max products to publish (default 3).")
+    parser.add_argument("--link-mode", choices=LINK_MODES,
+                        default=os.environ.get("BLOG_LINK_MODE",
+                                               "affiliate"),
+                        help="Buy link in the post: affiliate (s.click "
+                             "link, default) or store (product page on "
+                             "our store — bisect tool).")
     args = parser.parse_args(argv)
 
     missing = [name for name in REQUIRED_ENV if not os.environ.get(name)]
@@ -362,10 +418,11 @@ def main(argv=None):
         return 0
 
     print("Selected %d product(s) to publish "
-          "(today %s, cap %d):" % (len(selected), today, args.max))
+          "(today %s, cap %d, link mode %s):"
+          % (len(selected), today, args.max, args.link_mode))
     posts = []
     for product in selected:
-        title, body, labels = build_post(product)
+        title, body, labels = build_post(product, args.link_mode)
         posts.append((product, title, body, labels))
         print("  - %s | %s | labels: %s"
               % (product.get("id"), title, ", ".join(labels)))

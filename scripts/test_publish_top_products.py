@@ -163,7 +163,33 @@ class TestBuildPost(unittest.TestCase):
         self.assertIn(pub.DISCLOSURE, body)
         self.assertEqual(labels, ["Electronics", "Deals"])
 
-    def test_no_discount_title_has_no_off_claim(self):
+    def test_store_link_mode_has_no_affiliate_link(self):
+        # Run #9 bisect: the s.click link is the prime suspect after
+        # run #8 ruled out the manual shape (47-char title failed).
+        # Store mode links to the store's own product page instead;
+        # only the Buy link and disclosure change — title, labels,
+        # image, price and rating are identical to affiliate mode.
+        product = make_product("a")
+        title, body, labels = pub.build_post(product, link_mode="store")
+        self.assertEqual(title, "Test Product a — 50% Off on AliExpress")
+        self.assertIn(
+            "https://home-shopping-opal.vercel.app/product/a", body)
+        self.assertIn("View this deal on Home Shopping", body)
+        self.assertNotIn("s.click.aliexpress.com", body)
+        self.assertNotIn(pub.DISCLOSURE, body)
+        self.assertIn(pub.STORE_DISCLOSURE, body)
+        self.assertIn("https://example.com/img.jpg", body)
+        self.assertIn("$5.00 (was $10.00, 50% off)", body)
+        self.assertEqual(labels, ["Electronics", "Deals"])
+
+    def test_affiliate_mode_is_default(self):
+        product = make_product("a")
+        _, body, _ = pub.build_post(product)
+        self.assertIn(
+            'href="https://s.click.aliexpress.com/e/_testa"', body)
+        self.assertIn("Buy on AliExpress", body)
+        self.assertIn(pub.DISCLOSURE, body)
+        self.assertNotIn("home-shopping-opal.vercel.app", body)
         product = make_product("a", discount=0)
         product["old_price_usd"] = None
         product.pop("discount_percent")
@@ -250,6 +276,24 @@ class TestMainEnvAndDryRun(unittest.TestCase):
         text = out.getvalue()
         self.assertIn("Test Product a — 50% Off on AliExpress", text)
         self.assertIn("Dry run: nothing was published", text)
+
+    def test_dry_run_with_store_link_mode(self):
+        store = {"products": [make_product("a")]}
+
+        def fake_load(path, default):
+            if path == pub.PRODUCTS_PATH:
+                return store
+            return {}
+
+        with self._env(present=True):
+            with mock.patch.object(pub, "load_json",
+                                   side_effect=fake_load):
+                with redirect_stdout(io.StringIO()) as out:
+                    code = pub.main(["--dry-run", "--link-mode", "store"])
+        self.assertEqual(code, 0)
+        self.assertIn("link mode store", out.getvalue())
+        self.assertIn("Test Product a — 50% Off on AliExpress",
+                      out.getvalue())
 
     def test_dry_run_excludes_already_published(self):
         store = {"products": [make_product("a"), make_product("b")]}
