@@ -82,6 +82,14 @@ KEYWORDS = [
     "toys", "sports", "outdoor",
     "baby", "pet supplies",
     "office supplies", "garden",
+    # Seasonal (Sayed 2026-11-29: pick by what is most in demand /
+    # most purchased on AliExpress RIGHT NOW): late-November winter +
+    # holiday gifting. Rotate this block when the season changes; the
+    # gift keywords stay unmapped on purpose so each product keeps the
+    # API's own category instead of one forced gift category.
+    "christmas gifts", "christmas decorations", "holiday gifts",
+    "gift for her", "gift for him",
+    "winter clothes", "winter boots", "heaters",
 ]
 PAGES_PER_KEYWORD = 3
 PAGE_SIZE = 20
@@ -123,6 +131,10 @@ KEYWORD_CATEGORIES = {
     "pet supplies": "Pet Supplies",
     "office supplies": "Office",
     "garden": "Home",
+    "christmas decorations": "Home",
+    "winter clothes": "Fashion",
+    "winter boots": "Shoes",
+    "heaters": "Home",
 }
 
 # AliExpress first-level category name -> store category, used only for

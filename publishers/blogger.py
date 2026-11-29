@@ -78,10 +78,20 @@ def _post_json(url, payload, headers=None, timeout=TIMEOUT):
     except urllib.error.HTTPError as exc:
         try:
             body = json.loads(exc.read().decode("utf-8"))
-            err = body.get("error", {})
-            message = err.get("message") or str(err) or exc.reason
         except Exception:  # noqa: BLE001 - fall back to the HTTP reason
-            message = exc.reason
+            raise BloggerApiError(exc.reason, status=exc.code) from exc
+        err = body.get("error", {})
+        message = err.get("message") or str(err) or exc.reason
+        # Google's 400s carry the real reason in error.errors[]
+        # (e.g. which field is invalid); "Bad Request" alone hides it.
+        details = err.get("errors") or []
+        bits = []
+        for d in details:
+            if isinstance(d, dict):
+                bits.append("%s: %s" % (d.get("reason", "?"),
+                                        d.get("message", "")))
+        if bits:
+            message = "%s [%s]" % (message, "; ".join(bits))
         raise BloggerApiError(message, status=exc.code) from exc
     except urllib.error.URLError as exc:
         raise BloggerApiError("network error: %s" % exc.reason) from exc

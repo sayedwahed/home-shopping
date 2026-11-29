@@ -1,0 +1,9 @@
+# Vercel must NOT deploy the static GitHub Pages files at the repo root:
+# they shadow the Flask routes of the same paths (/ -> index.html,
+# /sitemap.xml, /robots.txt), so the live Vercel site showed the old
+# static 3-product page instead of the Flask store. The Flask app has
+# dynamic routes for all three. GitHub Pages is unaffected: it does
+# not read this file, and the static files stay in the repo.
+/index.html
+/sitemap.xml
+/robots.txt
