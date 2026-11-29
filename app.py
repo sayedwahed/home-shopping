@@ -544,6 +544,7 @@ def create_app():
         an empty page. The ?cat= filter on the homepage keeps working
         as before; this route is the SEO landing page for the category.
         """
+        slug = seo_mod.category_slug(slug)
         categories = store_db.get_categories(g.db)
         if slug not in categories:
             abort(404)

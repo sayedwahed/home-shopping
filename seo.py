@@ -8,6 +8,7 @@ product actually carries one.
 """
 
 import re
+import urllib.parse
 from datetime import datetime
 
 _TITLE_LIMIT = 45
@@ -84,6 +85,20 @@ def sitemap_date(value):
     except ValueError:
         return None
     return head
+
+
+def category_slug(value):
+    """Normalize a /category/<slug> path segment to a stored category name.
+
+    Vercel's WSGI adapter passes PATH_INFO still percent-encoded, so a
+    category with a space arrives as "Phone%20Accessories" — unquote it
+    before the DB lookup. A plain (already decoded) name passes through
+    unchanged; "+" is left alone (in a path it is a literal plus, not
+    a space — only unquote_plus would change it, and we do not use it).
+    """
+    if not value:
+        return ""
+    return urllib.parse.unquote(str(value)).strip()
 
 
 def category_description(label, products):

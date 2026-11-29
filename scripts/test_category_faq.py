@@ -52,6 +52,29 @@ SCENARIOS = ("render_category", "render_category_404",
              "render_faq", "sitemap")
 
 
+class TestCategorySlug(unittest.TestCase):
+    def test_plain_unchanged(self):
+        self.assertEqual(seo_mod.category_slug("Electronics"),
+                         "Electronics")
+
+    def test_percent_encoded_space(self):
+        # Vercel passes PATH_INFO still encoded: "Phone%20Accessories".
+        self.assertEqual(seo_mod.category_slug("Phone%20Accessories"),
+                         "Phone Accessories")
+
+    def test_already_decoded(self):
+        self.assertEqual(seo_mod.category_slug("Phone Accessories"),
+                         "Phone Accessories")
+
+    def test_plus_is_literal(self):
+        # "+" in a path is a literal plus, not a space.
+        self.assertEqual(seo_mod.category_slug("A+B"), "A+B")
+
+    def test_empty(self):
+        self.assertEqual(seo_mod.category_slug(""), "")
+        self.assertEqual(seo_mod.category_slug(None), "")
+
+
 class TestCategoryDescription(unittest.TestCase):
     def _products(self):
         return [
@@ -230,10 +253,21 @@ def _worker_render_category():
     # The Bing verification tag (commit f5bddb69) is untouched.
     assert "msvalidate.01" in html, "Bing verification tag missing"
 
+    # A category with a space in its name renders under its encoded URL
+    # (the live Vercel adapter passes PATH_INFO still percent-encoded,
+    # so the route must unquote the slug before the DB lookup).
+    spaced = [c for c in cats if " " in c]
+    assert spaced, "no space category in seeded DB"
+    resp = client.get(
+        "/category/" + urllib.parse.quote(spaced[0], safe=""),
+        base_url=VERCEL)
+    assert resp.status_code == 200, (spaced[0], resp.status_code)
+    assert spaced[0] in resp.get_data(as_text=True), spaced[0]
+
 
 def _worker_render_category_404():
     client = _client()
-    for bad in ("NoSuchCategory", "electronics", "Electronics%20",
+    for bad in ("NoSuchCategory", "electronics", "Electronics%2",
                 "phone-accessories"):
         resp = client.get("/category/" + bad, base_url=VERCEL)
         assert resp.status_code == 404, (bad, resp.status_code)
