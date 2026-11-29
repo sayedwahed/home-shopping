@@ -104,6 +104,47 @@ def _post_json(url, payload, headers=None, timeout=TIMEOUT):
         raise BloggerApiError("network error: %s" % exc.reason) from exc
 
 
+def _put_json(url, payload, headers=None, timeout=TIMEOUT):
+    """PUT a JSON body, return the parsed JSON response.
+
+    Same error handling as _post_json: BloggerApiError with
+    Google's exact error message on any non-2xx response or
+    transport failure.
+    """
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, data=data, method="PUT")
+    request.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        request.add_header(key, value)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            body = json.loads(exc.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001 - fall back to the HTTP reason
+            raise BloggerApiError(exc.reason, status=exc.code) from exc
+        # Same robustness as _post_json: error may be a dict or a
+        # string; never crash on a string .get().
+        err = body.get("error", {})
+        if isinstance(err, str):
+            message = err or exc.reason
+            details = []
+        else:
+            message = err.get("message") or str(err) or exc.reason
+            details = err.get("errors") or []
+        bits = []
+        for d in details:
+            if isinstance(d, dict):
+                bits.append("%s: %s" % (d.get("reason", "?"),
+                                        d.get("message", "")))
+        if bits:
+            message = "%s [%s]" % (message, "; ".join(bits))
+        raise BloggerApiError(message, status=exc.code) from exc
+    except urllib.error.URLError as exc:
+        raise BloggerApiError("network error: %s" % exc.reason) from exc
+
+
 def _post_form(url, fields, timeout=TIMEOUT):
     """POST urlencoded form fields, return the parsed JSON response."""
     data = urllib.parse.urlencode(fields).encode("utf-8")
@@ -212,3 +253,38 @@ def insert_post(blog_id, access_token, title, content, labels=None,
         raise BloggerApiError(
             "insert returned no post id/url: %s" % result)
     return post_id, post_url
+
+
+def update_post(blog_id, access_token, post_id, title, content,
+                labels=None, timeout=TIMEOUT):
+    """Update (replace) one post. Returns (post_id, post_url).
+
+    PUT https://www.googleapis.com/blogger/v3/blogs/{blog_id}/
+    posts/{post_id} with the FULL post resource (kind, blog,
+    title, content, labels). A PUT replaces the whole post, so
+    the caller must send the complete rebuilt post — see
+    scripts/sync_blog_prices.py, which rebuilds with build_post()
+    from scripts/publish_top_products.py. The post keeps its id,
+    URL and published date; only its content changes.
+    Raises BloggerApiError with Google's exact error on failure.
+    """
+    payload = {
+        "kind": "blogger#post",
+        "blog": {"id": str(blog_id)},
+        "title": title,
+        "content": content,
+    }
+    if labels:
+        payload["labels"] = list(labels)
+    result = _put_json(
+        "%s/blogs/%s/posts/%s" % (API_BASE, blog_id, post_id),
+        payload,
+        headers={"Authorization": "Bearer %s" % access_token},
+        timeout=timeout,
+    )
+    new_id = result.get("id")
+    post_url = result.get("url")
+    if not new_id or not post_url:
+        raise BloggerApiError(
+            "update returned no post id/url: %s" % result)
+    return new_id, post_url
