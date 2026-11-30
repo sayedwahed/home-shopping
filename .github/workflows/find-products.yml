@@ -24,7 +24,7 @@
 # fails, the script logs the exact error, exits non-zero, and adds
 # nothing.
 
-name: Find products (auto -add)
+name: Find products (auto-add)
 
 on:
   schedule:
