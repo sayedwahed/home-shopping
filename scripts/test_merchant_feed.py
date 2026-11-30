@@ -34,17 +34,27 @@ _G = {"g": _GNS}
 
 FULL = {
     "id": "ttp223-touch-sensor",
+    "aliexpress_item_id": "2261799821639032",
     "title": "TTP223 Touch Sensor Modules for Electronics Projects",
     "description": "Capacitive touch sensor for Arduino projects.",
     "price_usd": 3.01,
     "old_price_usd": 11.09,
     "image_url": "https://ae-pic-a1.aliexpress-media.com/kf/x.jpg",
 }
-NO_SALE = dict(FULL, id="plain-item", title="Plain Item",
+NO_SALE = dict(FULL, id="plain-item",
+               aliexpress_item_id="1000000000000001",
+               title="Plain Item",
                price_usd=5.0, old_price_usd=None)
 NO_IMAGE = dict(FULL, id="no-image", image_url=None)
 LONG_TITLE = dict(FULL, id="long-title",
                   title=("Word " * 60).strip())
+LONG_SLUG = dict(
+    FULL,
+    id=("1-4-pcs-soft-thick-sanrio-kuromi-hand-towel-super-absorbent"),
+    aliexpress_item_id="1000000000000002")
+NO_ITEM_ID = dict(FULL, id=("1-4-pcs-soft-thick-sanrio-kuromi-hand-towel-"
+                            "super-absorbent"),
+                  aliexpress_item_id=None)
 
 
 class TestBuildFeedXml(unittest.TestCase):
@@ -72,6 +82,24 @@ class TestBuildFeedXml(unittest.TestCase):
         root = ET.fromstring(xml)
         title = root.find("./channel/item/title").text
         self.assertTrue(len(title) <= 150, len(title))
+
+    def test_id_is_item_id_not_long_slug(self):
+        # Google caps <g:id> at 50 chars; 110 of our slugs are longer.
+        # The AliExpress item id (16 digits) is the id instead.
+        xml, count, skipped = feed_mod.build_feed_xml(
+            [LONG_SLUG], VERCEL)
+        root = ET.fromstring(xml)
+        gid = root.find("./channel/item/g:id", {"g": _GNS}).text
+        self.assertEqual(gid, "1000000000000002")
+        self.assertTrue(len(gid) <= 50, len(gid))
+
+    def test_id_falls_back_to_truncated_slug(self):
+        xml, count, skipped = feed_mod.build_feed_xml(
+            [NO_ITEM_ID], VERCEL)
+        root = ET.fromstring(xml)
+        gid = root.find("./channel/item/g:id", {"g": _GNS}).text
+        self.assertTrue(len(gid) <= 50, len(gid))
+        self.assertTrue(NO_ITEM_ID["id"].startswith(gid))
 
     def test_no_invented_fields_anywhere(self):
         xml, _c, _s = feed_mod.build_feed_xml(
@@ -148,6 +176,10 @@ def _worker_feed():
         assert item.find("g:gtin", _G) is None
         assert item.find("g:mpn", _G) is None
         assert item.find("g:shipping", _G) is None
+        # Google caps <g:id> at 50 chars (first submission failed 110
+        # products on this); the id must be the short item id.
+        gid = item.find("g:id", _G).text
+        assert gid and len(gid) <= 50, gid
 
 
 _WORKERS = {"feed": _worker_feed}

@@ -19,6 +19,12 @@ Prices: <g:price> is the price the customer pays today (price_usd).
 When old_price_usd is higher, it becomes the regular <g:price> and
 price_usd the <g:sale_price> (Google's sale convention).
 
+<g:id> is the AliExpress item id (16 digits, unique, stable) — NOT
+the store slug: Google caps id at 50 chars and 110 of our 113 slugs
+are longer (up to 62), which got the whole feed rejected on the first
+submission (2026-11-30: "Value too long in attribute: id"). A product
+without an item id falls back to its slug truncated to 50 chars.
+
 Pure stdlib. No network, no secrets.
 """
 
@@ -57,12 +63,15 @@ def product_item(product, base_url):
     image = product.get("image_url")
     if not pid or not title or price is None or not image:
         return None
+    # Google caps <g:id> at 50 chars; the store slug is often longer,
+    # so the AliExpress item id (short, unique, stable) is the id.
+    gid = product.get("aliexpress_item_id") or _truncate(pid, 50)
     link = "%s/product/%s" % (base_url.rstrip("/"), pid)
     description = _truncate(
         product.get("description") or title, DESCRIPTION_LIMIT)
     old_price = product.get("old_price_usd")
     lines = ["<item>"]
-    lines.append("<g:id>%s</g:id>" % _xml_escape(str(pid)))
+    lines.append("<g:id>%s</g:id>" % _xml_escape(str(gid)))
     lines.append("<title>%s</title>" % _xml_escape(title))
     lines.append("<description>%s</description>"
                  % _xml_escape(description))
