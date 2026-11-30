@@ -595,6 +595,20 @@ def create_app():
     def privacy_page():
         return render_template("privacy.html", base_url=_base_url())
 
+    @app.route("/terms")
+    def terms_page():
+        return render_template("terms.html", base_url=_base_url())
+
+    @app.route("/tiktok-callback")
+    def tiktok_callback_page():
+        """Return address for TikTok sign-in (Login Kit redirect URI).
+
+        Plain placeholder page: it confirms the authorization step
+        finished and links back to the store. It stores no login,
+        password or access token and performs no OAuth exchange.
+        """
+        return render_template("tiktok-callback.html", base_url=_base_url())
+
     @app.route("/go/<product_id>")
     def go_page(product_id):
         """Disclosure interstitial (spec system 5, read-only page).
@@ -678,6 +692,7 @@ def create_app():
         xml.append(home + "</url>")
         xml.append("<url><loc>%s/about</loc></url>" % base)
         xml.append("<url><loc>%s/privacy</loc></url>" % base)
+        xml.append("<url><loc>%s/terms</loc></url>" % base)
         xml.append("<url><loc>%s/faq</loc></url>" % base)
         for cat in categories:
             entry = ("<url><loc>%s%s</loc>"

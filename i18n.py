@@ -557,6 +557,38 @@ STRINGS = {
         "es": "Cómo trata Home Shopping tus datos: qué recopilamos (y qué nunca recopilamos), cookies, enlaces de afiliado y contacto.",
         "ar": "كيف يتعامل هوم شوبينج مع بياناتك: ما الذي نجمعه (وما الذي لا نجمعه أبداً)، وملفات تعريف الارتباط، وروابط الإحالة، والتواصل.",
     },
+    # --- terms page -------------------------------------------------------------------
+    "terms_link": {
+        "en": "Terms of Service",
+        "fr": "Conditions d'utilisation",
+        "es": "Términos de servicio",
+        "ar": "شروط الاستخدام",
+    },
+    "terms_title": {
+        "en": "Terms of Service — Home Shopping",
+        "fr": "Conditions d'utilisation — Home Shopping",
+        "es": "Términos de servicio — Home Shopping",
+        "ar": "شروط الاستخدام — هوم شوبينج",
+    },
+    "terms_meta": {
+        "en": "The terms for using Home Shopping: an affiliate deals showcase — no checkout or payments on this store, links go to AliExpress, prices in USD.",
+        "fr": "Les conditions d'utilisation de Home Shopping : une vitrine d'offres affiliées — aucun paiement sur ce site, les liens mènent vers AliExpress, prix en USD.",
+        "es": "Los términos de uso de Home Shopping: una tienda de ofertas de afiliados — sin pagos en esta tienda, los enlaces van a AliExpress, precios en USD.",
+        "ar": "شروط استخدام هوم شوبينج: متجر عروض تابع — لا دفع في هذا المتجر، الروابط تؤدي إلى AliExpress، والأسعار بالدولار الأمريكي.",
+    },
+    # --- TikTok callback page ---------------------------------------------------------
+    "tiktok_callback_title": {
+        "en": "TikTok Authorization — Home Shopping",
+        "fr": "Autorisation TikTok — Home Shopping",
+        "es": "Autorización de TikTok — Home Shopping",
+        "ar": "تفويض تيك توك — هوم شوبينج",
+    },
+    "tiktok_callback_meta": {
+        "en": "TikTok authorization completed. Return to the Home Shopping store.",
+        "fr": "Autorisation TikTok terminée. Retournez à la boutique Home Shopping.",
+        "es": "Autorización de TikTok completada. Vuelve a la tienda Home Shopping.",
+        "ar": "اكتمل تفويض تيك توك. عُد إلى متجر هوم شوبينج.",
+    },
     # --- subscribe / message / 404 --------------------------------------------------
     "subscribe_title": {
         "en": "Subscribe to deal alerts",

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('tiktok_callback_title') }}{% endblock %}
+{% block meta_desc %}{{ t('tiktok_callback_meta') }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <h1 class="sec-title">TikTok Authorization</h1>
+  <div class="about">
+    <p><strong>Authorization completed.</strong> You can now return to the Home Shopping store.</p>
+    <p><a href="{{ url_for('index') }}">← Back to Home Shopping</a></p>
+    <p>This page is the return address for TikTok sign-in. It does not store any login, password or access token, and it does not log you in to anything.</p>
+  </div>
+</div>
+{% endblock %}

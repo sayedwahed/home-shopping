@@ -326,8 +326,8 @@ def _worker_sitemap():
     assert root.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
 
     urls = root.findall("sm:url", _NS)
-    # home + about + privacy + faq + one per category + one per product
-    assert len(urls) == 4 + len(cats) + len(products), (
+    # home + about + privacy + terms + faq + one per category + one per product
+    assert len(urls) == 5 + len(cats) + len(products), (
         "sitemap urls %d, categories %d, products %d"
         % (len(urls), len(cats), len(products)))
 

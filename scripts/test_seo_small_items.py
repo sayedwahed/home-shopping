@@ -287,8 +287,8 @@ def _worker_sitemap():
     assert root.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
 
     urls = root.findall("sm:url", _NS)
-    # home + about + privacy + faq + one per category + one per product
-    assert len(urls) == 4 + len(cats) + len(products), (
+    # home + about + privacy + terms + faq + one per category + one per product
+    assert len(urls) == 5 + len(cats) + len(products), (
         "sitemap urls %d, categories %d, products %d"
         % (len(urls), len(cats), len(products)))
 
@@ -297,7 +297,7 @@ def _worker_sitemap():
         loc = u.find("sm:loc", _NS).text
         by_loc[loc] = u
 
-    # 2. Homepage lastmod = latest product date; about/privacy have none.
+    # 2. Homepage lastmod = latest product date; about/privacy/terms have none.
     home = by_loc[VERCEL + "/"]
     home_lastmod = home.find("sm:lastmod", _NS)
     latest = max(seo_mod.sitemap_date(p["created_at"]) or ""
@@ -305,7 +305,7 @@ def _worker_sitemap():
     assert home_lastmod is not None, "homepage has no lastmod"
     assert home_lastmod.text == latest, (
         home_lastmod.text, latest)
-    for path in ("/about", "/privacy"):
+    for path in ("/about", "/privacy", "/terms"):
         assert by_loc[VERCEL + path].find("sm:lastmod", _NS) is None, path
 
     # 2 + 6. Every product: lastmod from its real created_at date and
