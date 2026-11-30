@@ -18,19 +18,23 @@
 {% endblock %}
 
 {% block content %}
-<section class="hero"><div class="hero-in">
-  <div class="hero-eyebrow">{{ t('hero_eyebrow') }}</div>
-  <h1>{{ t('hero_title') }}</h1>
-  <p>{{ t('hero_sub') }}</p>
-  <a class="cta" href="#products">{{ t('hero_cta') }}</a>
-  {% if deal %}
-  <a class="deal-card" href="{{ url_for('product_page', product_id=deal['id']) }}">
-    <span class="deal-label">{{ t('deal_of_day') }}</span>
-    <span class="deal-name">{{ deal['title'] }}</span>
-    <span class="deal-line"><b>-{{ deal['discount_percent'] }}% {{ t('off') }}</b> · ${{ '%.2f'|format(deal['price_usd']) }}</span>
-    <span class="deal-cta">{{ t('view_deal') }}</span>
-  </a>
-  {% endif %}
+<section class="hero"><div class="hero-in hero-photo">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero-shade"></div>
+  <div class="hero-copy">
+    <div class="hero-eyebrow">{{ t('hero_eyebrow') }}</div>
+    <h1>{{ t('hero_title') }}</h1>
+    <p>{{ t('hero_sub') }}</p>
+    <a class="cta" href="#products">{{ t('shop_now') }}</a>
+    {% if deal %}
+    <a class="deal-card" href="{{ url_for('product_page', product_id=deal['id']) }}">
+      <span class="deal-label">{{ t('deal_of_day') }}</span>
+      <span class="deal-name">{{ deal['title'] }}</span>
+      <span class="deal-line"><b>-{{ deal['discount_percent'] }}% {{ t('off') }}</b> · ${{ '%.2f'|format(deal['price_usd']) }}</span>
+      <span class="deal-cta">{{ t('view_deal') }}</span>
+    </a>
+    {% endif %}
+  </div>
 </div></section>
 
 <div class="wrap">
@@ -39,11 +43,20 @@
   <div class="value-strip">
     <span>{{ t('value_prop_buyer') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_discounts') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_daily') }}</span>
   </div>
-  <div class="cols">
-    <a class="col electronics" href="{{ url_for('category_page', slug='Electronics') }}"><h3>{{ cat_label('Electronics') }}</h3><span>🔧 · {{ t('shop_now') }}</span></a>
-    <a class="col fashion" href="{{ url_for('category_page', slug='Fashion') }}"><h3>{{ cat_label('Fashion') }}</h3><span>⌚ · {{ t('shop_now') }}</span></a>
-    <a class="col gaming" href="{{ url_for('category_page', slug='Gaming') }}"><h3>{{ cat_label('Gaming') }}</h3><span>🖱️ · {{ t('shop_now') }}</span></a>
+  {# Reference-design "Shop by Category": round photo circles for the
+     top categories (real product photos, real counts — never
+     invented categories). Horizontally scrollable on phones. #}
+  {% if cat_circles %}
+  <h2 class="sec-title" id="shop-by-category">{{ t('shop_by_category') }}</h2>
+  <div class="cat-circles" role="list">
+    {% for c in cat_circles %}
+    <a class="cat-circle" role="listitem" href="{{ url_for('category_page', slug=c.slug) }}">
+      <span class="cat-ring"><img src="{{ optimized_image(c.image_url, c.image_id, 200) }}" alt="{{ cat_label(c.slug) }}" loading="lazy"></span>
+      <span class="cat-name">{{ cat_label(c.slug) }}</span>
+    </a>
+    {% endfor %}
   </div>
+  {% endif %}
 
   <h2 class="sec-title" id="products">{{ t('featured') }}</h2>
   <p class="sec-sub">{{ t('featured_sub') }}</p>
@@ -97,6 +110,18 @@
     <a href="{{ url_for('index', q=q or None, cat=cat, sort=sort, max_price=max_price, rating=min_rating, deals=('1' if deals_only else None), page=page+1) }}">{{ t('pager_next') }}</a>
     {% endif %}
   </nav>
+  {% endif %}
+
+  {# Reference-design promo banner: real highest discount, links to
+     the Top Deals rail below (only when the rail exists). #}
+  {% if show_rails and top_deals and max_discount %}
+  <a class="promo-banner" href="#top-deals">
+    <span class="promo-text">
+      <b>{{ t('promo_title')|format(max_discount) }}</b>
+      <span>{{ t('promo_sub') }}</span>
+    </span>
+    <span class="promo-go">{{ t('shop_now') }} →</span>
+  </a>
   {% endif %}
 
   {% if show_rails %}

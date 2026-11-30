@@ -188,10 +188,10 @@ STRINGS = {
         "ar": "عروض علي إكسبريس · خصم حتى 73%",
     },
     "hero_title": {
-        "en": "Hand-picked products, lower prices",
-        "fr": "Des produits choisis avec soin, à prix réduits",
-        "es": "Productos elegidos a mano, a precios más bajos",
-        "ar": "منتجات مختارة بعناية، بأسعار أقل",
+        "en": "Elevate Your Home. Effortlessly.",
+        "fr": "Sublimez votre intérieur. Sans effort.",
+        "es": "Eleva tu hogar. Sin esfuerzo.",
+        "ar": "ارتقِ بمنزلك. بكل سهولة.",
     },
     "hero_sub": {
         "en": "We picked the best deals from AliExpress for you: electronics, fashion and gaming — real discounts and direct buy links.",
@@ -222,6 +222,37 @@ STRINGS = {
         "fr": "Voir",
         "es": "Ver ahora",
         "ar": "تسوّق الآن",
+    },
+    # --- reference-design mobile homepage (sage + cream mockup) -----------
+    "shop_by_category": {
+        "en": "Shop by Category",
+        "fr": "Acheter par catégorie",
+        "es": "Comprar por categoría",
+        "ar": "تسوّق حسب الفئة",
+    },
+    "promo_title": {
+        "en": "Top deals — up to %s%% off",
+        "fr": "Meilleures offres — jusqu'à %s %% de réduction",
+        "es": "Mejores ofertas — hasta %s %% de descuento",
+        "ar": "أفضل العروض — خصم حتى %s%%",
+    },
+    "promo_sub": {
+        "en": "Hand-picked deals from AliExpress, updated daily.",
+        "fr": "Des offres choisies sur AliExpress, mises à jour chaque jour.",
+        "es": "Ofertas seleccionadas de AliExpress, actualizadas a diario.",
+        "ar": "عروض مختارة من علي إكسبريس، تُحدَّث يوميًا.",
+    },
+    "nav_explore": {
+        "en": "Explore",
+        "fr": "Explorer",
+        "es": "Explorar",
+        "ar": "استكشف",
+    },
+    "add_short": {
+        "en": "Add",
+        "fr": "Ajouter",
+        "es": "Añadir",
+        "ar": "أضف",
     },
     "featured": {
         "en": "Featured products",

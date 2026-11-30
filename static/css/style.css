@@ -57,15 +57,43 @@ nav.cats a.on{background:var(--sage);color:#fff;border-color:var(--sage)}
 .hero p{margin:0 0 20px;font-size:15px;color:var(--text-2);max-width:560px;line-height:1.7}
 .hero a.cta{display:inline-block;background:var(--sage);color:#fff;text-decoration:none;padding:13px 28px;border-radius:999px;font-weight:900;box-shadow:0 4px 14px rgba(78,110,74,.35)}
 .hero a.cta:hover{background:var(--sage-dark)}
+
+/* --- Reference-design photo hero ------------------------------------ */
+/* Full-bleed lifestyle photo (free Pexels image, stored locally in
+   static/img/) with a sage-tinted shade so the white headline stays
+   readable; the Shop Now pill is white like the mockup. */
+.hero-in.hero-photo{position:relative;overflow:hidden;padding:0;min-height:340px;display:flex;align-items:stretch;background:linear-gradient(120deg,#5d7f57,#7a9b6d 60%,#8ba888)}
+.hero-bg{position:absolute;inset:0;background:url(/static/img/hero-living-room.jpg) center/cover no-repeat}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(28,42,26,.72) 0%,rgba(28,42,26,.45) 55%,rgba(28,42,26,.12) 100%)}
+.hero-copy{position:relative;z-index:1;padding:42px 30px;max-width:640px}
+.hero-photo .hero-eyebrow{background:rgba(255,255,255,.94);border-color:transparent}
+.hero-photo h1{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28)}
+.hero-photo p{color:#f2f5ec}
+.hero-photo a.cta{background:#fff;color:var(--sage-ink);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.hero-photo a.cta:hover{background:#eef3e6}
+.hero-photo .deal-card{background:rgba(255,255,255,.96)}
+
+/* --- "Shop by Category" photo circles ------------------------------- */
+/* Round product-photo circles for the top categories (real data from
+   the index route). Horizontal scroll on phones, one row on desktop. */
+.cat-circles{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-circles::-webkit-scrollbar{display:none}
+.cat-circle{flex:0 0 auto;width:78px;text-decoration:none;text-align:center}
+.cat-ring{display:block;width:72px;height:72px;margin:0 auto 8px;border-radius:50%;overflow:hidden;border:3px solid var(--sage-soft);box-shadow:var(--shadow);background:var(--img-bg)}
+.cat-ring img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-circle:hover .cat-ring,.cat-circle:focus-visible .cat-ring{border-color:var(--sage);outline:none}
+.cat-name{display:block;font-size:12px;font-weight:700;color:var(--sage-ink);line-height:1.3}
+
+/* --- Promo banner (Top Deals) --------------------------------------- */
+.promo-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#5d7f57,#7a9b6d 60%,#8ba888);color:#fff;border-radius:var(--radius);padding:22px 26px;margin:30px 0 6px;text-decoration:none;box-shadow:var(--shadow)}
+.promo-banner:hover{box-shadow:var(--shadow-lg)}
+.promo-text b{display:block;font-size:21px;letter-spacing:-.2px}
+.promo-text span{display:block;font-size:14px;opacity:.92;margin-top:4px}
+.promo-go{flex:0 0 auto;background:#fff;color:var(--sage-ink);font-weight:900;font-size:14px;padding:10px 18px;border-radius:999px}
+
+/* --- Mobile header hamburger (small screens only) ------------------- */
+.menu-btn{display:none}
 .wrap{max-width:1200px;margin:auto;padding:0 16px}
-.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:22px 0}
-.col{border-radius:var(--radius);padding:22px;color:var(--sage-ink);min-height:130px;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border:1px solid var(--line);text-align:left;font-family:inherit;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
-.col:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
-.col h3{margin:0 0 4px;font-size:19px}
-.col span{font-size:13px;color:var(--muted)}
-.col.electronics{background:linear-gradient(135deg,#e4ecda,#d3e0c6)}
-.col.fashion{background:linear-gradient(135deg,#f2ead8,#eadfce)}
-.col.gaming{background:linear-gradient(135deg,#dfe9e4,#cfded6)}
 .sec-title{font-size:21px;font-weight:900;margin:26px 0 4px;letter-spacing:-.2px}
 .sec-sub{color:var(--muted);font-size:14px;margin:0 0 14px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
@@ -85,6 +113,10 @@ nav.cats a.on{background:var(--sage);color:#fff;border-color:var(--sage)}
 .stars small{color:var(--muted);letter-spacing:0}
 .price{font-size:21px;font-weight:900;color:var(--sage-ink);margin:8px 0 2px}
 .price .old{font-size:14px;color:var(--old-price);text-decoration:line-through;font-weight:400;margin-left:8px}
+/* Price + compact Add pill (mobile cards only — the pill is hidden on
+   desktop, where the full Details / Add to Cart / Buy Now row shows). */
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.add-pill{display:none;flex:0 0 auto;padding:9px 18px;font-size:13px}
 .sales{font-size:12px;color:var(--muted);margin-bottom:12px}
 .card .btns{display:flex;gap:8px;margin-top:auto}
 .btn{flex:1;padding:11px 8px;border-radius:999px;font-weight:bold;cursor:pointer;font-size:14px;text-align:center;text-decoration:none}
@@ -115,6 +147,34 @@ footer.site{background:var(--footer-bg);color:var(--footer-text);margin-top:30px
   .hero-in{margin:12px 12px 0;padding:30px 20px}
   .hero h1{font-size:24px}
   .logo{font-size:19px}
+  /* Reference-design mobile header: hamburger + centered logo +
+     wishlist + cart on row 1, full-width pill search on row 2.
+     Language + theme move into the hamburger menu (mega-tools). */
+  .head-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px 10px;padding:10px 12px}
+  .menu-btn{display:flex;grid-column:1;grid-row:1;width:40px;height:40px;border:1px solid var(--border-soft);background:var(--surface);border-radius:12px;cursor:pointer;font-size:19px;color:var(--sage-ink);align-items:center;justify-content:center}
+  .head-in .logo{grid-column:2;grid-row:1;justify-self:center}
+  .head-in .wish-btn-head{grid-column:3;grid-row:1}
+  .head-in .cart-btn{grid-column:4;grid-row:1}
+  .head-in .search{grid-column:1/-1;grid-row:2;min-width:0}
+  .head-in .lang-switch,.head-in .theme-btn{display:none}
+  .mega-tools{display:block;padding:10px 18px 14px;border-top:1px solid var(--line);margin-top:6px}
+  .mega-tools .mega-heading{padding:0 0 8px}
+  .mega-langs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .mega-langs a{padding:7px 12px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;color:var(--sage-ink)}
+  .mega-langs a.on{background:var(--sage);color:#fff;border-color:var(--sage)}
+  .mega-tools .theme-btn{display:block;width:100%;text-align:center}
+  /* Photo hero on phones: shorter, headline stays readable. */
+  .hero-in.hero-photo{min-height:300px}
+  .hero-copy{padding:28px 20px}
+  .hero-photo h1{font-size:26px}
+  /* Reference product cards: price + sage Add pill; the full
+     Details / Add / Buy row stays desktop-only. (JS-built wishlist
+     and recently-viewed cards keep their buttons.) */
+  .card-shop .btns{display:none}
+  .card-shop .add-pill{display:inline-block}
+  .promo-banner{padding:18px 20px;margin:22px 0 4px}
+  .promo-text b{font-size:17px}
+  .promo-go{display:none}
   .pd{grid-template-columns:1fr}
   nav.cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px;-webkit-overflow-scrolling:touch}
   nav.cats a{flex:0 0 auto}
@@ -191,7 +251,6 @@ footer.site{background:var(--footer-bg);color:var(--footer-text);margin-top:30px
 [dir="rtl"] .badge-new{right:auto;left:10px}
 [dir="rtl"] .badge-new.inline{margin-left:0;margin-right:8px}
 [dir="rtl"] .price .old{margin-left:0;margin-right:8px}
-[dir="rtl"] .col{text-align:right}
 [dir="rtl"] .drawer{right:auto;left:0;border-radius:0 18px 18px 0;box-shadow:2px 0 16px rgba(34,48,31,.2)}
 [dir="rtl"] .bottom-nav .n{right:auto;left:4px}
 
@@ -279,7 +338,7 @@ html[data-theme="dark"]{
 }
 html[data-theme="dark"] .hero-in{background:linear-gradient(120deg,#22331f,#1a2a18 70%,#202f1d)}
 html[data-theme="dark"] .hero-eyebrow{color:#cfe3c6}
-html[data-theme="dark"] .col.electronics,html[data-theme="dark"] .col.fashion,html[data-theme="dark"] .col.gaming{background:#263626}
+html[data-theme="dark"] .hero-shade{background:linear-gradient(100deg,rgba(10,16,9,.8) 0%,rgba(10,16,9,.55) 55%,rgba(10,16,9,.2) 100%)}
 html[data-theme="dark"] .ci .rm{color:#ff7a6b}
 html[data-theme="dark"] .badge-best{background:#e8a13a;color:#22301f}
 [dir="rtl"] .wish-btn{right:auto;left:10px}
@@ -317,6 +376,10 @@ html[data-theme="dark"] .badge-best{background:#e8a13a;color:#22301f}
 .mega-panel a{display:block;padding:9px 18px;text-decoration:none;font-size:14px;color:var(--sage-ink)}
 .mega-panel a:hover,.mega-panel a:focus-visible{background:var(--sage-soft);color:var(--sage-dark);outline:none}
 html[data-theme="dark"] .mega-panel a:hover,html[data-theme="dark"] .mega-panel a:focus-visible{color:#d6e4cd}
+.mega-panel{flex-wrap:wrap}
+/* Small screens: language + theme live in the menu (the header hides
+   them) — hidden on desktop. */
+.mega-tools{display:none;flex:1 1 100%}
 
 /* --- Wave 3 #14: value-proposition strip (homepage, under the hero) --- */
 .value-strip{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--sage-soft);border:1px solid var(--border-soft);border-radius:999px;padding:10px 20px;margin:16px 0 0;font-size:14px;font-weight:700;color:var(--sage-dark);text-align:center}

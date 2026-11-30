@@ -9,7 +9,7 @@
    by sales count) and the rating + sold-count line (real data only). #}
 
 {% macro product_card(p, new_ids, best_seller_id, compact=False) %}
-<article class="card">
+<article class="card card-shop">
   <div class="img">
     <a href="{{ url_for('product_page', product_id=p['id']) }}">
       <img src="{{ optimized_image(p['image_url'], p['id'], 400) }}" alt="{{ p['title'] }}" loading="lazy">
@@ -25,7 +25,12 @@
     {% if not compact %}
     <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</small></div>
     {% endif %}
-    <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
+    <div class="price-row">
+      <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>
+      {% if not compact %}
+      <button class="btn dark add-pill" type="button" data-add-to-cart data-id="{{ p['id'] }}" data-title="{{ p['title'] }}" data-price="{{ p['price_usd'] }}" data-image="{{ p['image_url'] }}" data-category="{{ p['category'] }}" data-old="{{ p['old_price_usd'] or '' }}" data-rating="{{ p['rating'] or '' }}" data-discount="{{ p['discount_percent'] or '' }}" data-reviews="{{ p['reviews'] or '' }}">{{ t('add_short') }}</button>
+      {% endif %}
+    </div>
     <div class="btns">
       <a class="btn ghost" href="{{ url_for('product_page', product_id=p['id']) }}">{{ t('details') }}</a>
       {% if not compact %}

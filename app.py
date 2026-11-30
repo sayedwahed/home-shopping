@@ -43,6 +43,7 @@ import csv
 import io
 import json
 import os
+from collections import Counter
 import re
 from datetime import datetime, timedelta, timezone
 from xml.sax.saxutils import escape as xml_escape
@@ -383,6 +384,20 @@ def create_app():
                 ids.add(row["id"])
         return ids
 
+    def _reviews_count(value):
+        """Sold-count as a plain number for sorting.
+
+        The DB stores reviews as None or a string like
+        "Over 5,000 sold" — comparing raw values mixes str and int
+        and raises TypeError. Digits only, 0 when there are none.
+        """
+        if isinstance(value, (int, float)):
+            return value
+        if isinstance(value, str):
+            digits = "".join(ch for ch in value if ch.isdigit())
+            return int(digits) if digits else 0
+        return 0
+
     def _deal_of_the_day(products):
         """Product with the highest real discount (tie-break: rating).
 
@@ -445,6 +460,25 @@ def create_app():
                 store_db.get_all_products(g.db, sort="newest"))[:8]
         all_products = _apply_pricing(store_db.get_all_products(g.db))
         deal = _deal_of_the_day(all_products)
+        # Reference-design mobile homepage: category circles (top 8
+        # categories by product count) — each circle shows the
+        # highest-rated product's photo; promo banner uses the real
+        # highest discount in the catalog (never a made-up number).
+        cat_counts = Counter(p.get("category") for p in all_products)
+        cat_circles = []
+        for cat_name, _n in cat_counts.most_common(8):
+            in_cat = [p for p in all_products
+                      if p.get("category") == cat_name]
+            # reviews is None or a string like "Over 5,000 sold" —
+            # compare its digit count, never the raw value.
+            rep = max(in_cat,
+                      key=lambda p: (p.get("rating") or 0,
+                                     _reviews_count(p.get("reviews"))))
+            cat_circles.append({"slug": cat_name,
+                                "image_url": rep.get("image_url"),
+                                "image_id": rep.get("id")})
+        max_discount = max((p.get("discount_percent") or 0
+                            for p in all_products), default=0)
         # Wave 2b: Best Seller (highest real sales count, or None) and
         # the deal rails — only on the default, unfiltered homepage,
         # page 1, so filtered/search results stay clean.
@@ -505,6 +539,8 @@ def create_app():
             gifts_under_10=gifts_under_10,
             gaming_setup=gaming_setup,
             home_office=home_office,
+            cat_circles=cat_circles,
+            max_discount=max_discount,
         )
 
     @app.route("/product/<product_id>")

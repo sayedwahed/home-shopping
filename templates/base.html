@@ -19,7 +19,7 @@
 <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/app-logo-512.png{% endblock %}">
 <meta property="og:url" content="{{ canonical_base }}{{ request.path }}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
@@ -34,6 +34,7 @@
 <div class="announce">{{ t('announce') }}</div>
 <header class="site">
   <div class="head-in">
+    <button class="menu-btn" type="button" data-mega-toggle aria-label="{{ t('nav_categories') }}" aria-expanded="false">☰</button>
     <a class="logo" href="{{ url_for('index') }}"><span class="mark">🏠</span>Home <span>Shopping</span></a>
     <form class="search" action="{{ url_for('index') }}" method="get">
       <input type="search" name="q" value="{{ q|default('') }}" placeholder="{{ t('search_placeholder') }}" aria-label="{{ t('search_label') }}">
@@ -45,7 +46,7 @@
       {% endfor %}
     </div>
     <a class="wish-btn-head" href="{{ url_for('wishlist_page') }}" aria-label="{{ t('wishlist') }}">🤍 <span class="n" id="wishCountHead" style="display:none">0</span></a>
-    <button class="theme-btn" id="themeToggle" type="button" aria-label="{{ t('dark_mode') }}">🌙</button>
+    <button class="theme-btn" id="themeToggle" type="button" data-theme-toggle aria-label="{{ t('dark_mode') }}">🌙</button>
     <button class="cart-btn" id="cartBtn" type="button">🛒 {{ t('cart') }} <span class="n" id="cartCount" style="display:none">0</span></button>
   </div>
   <nav class="cats" id="cats">
@@ -69,6 +70,17 @@
           <div class="mega-heading">{{ t('featured') }}</div>
           <a href="{{ url_for('index') }}#top-deals" role="menuitem">{{ t('top_deals') }}</a>
           <a href="{{ url_for('index') }}#new-arrivals" role="menuitem">{{ t('new_arrivals') }}</a>
+        </div>
+        {# Small screens: the header hides the language switcher and
+           the theme button, so they live here in the menu instead. #}
+        <div class="mega-tools">
+          <div class="mega-heading">{{ t('language') }}</div>
+          <div class="mega-langs">
+            {% for code, meta in languages.items() %}
+            <a href="{{ lang_urls[code] }}" class="{{ 'on' if code == lang else '' }}" lang="{{ code }}">{{ meta.label }}</a>
+            {% endfor %}
+          </div>
+          <button class="theme-btn" type="button" data-theme-toggle data-theme-label aria-label="{{ t('dark_mode') }}">🌙 {{ t('dark_mode') }}</button>
         </div>
       </div>
     </div>
@@ -101,12 +113,13 @@
 
 <nav class="bottom-nav" aria-label="Quick navigation">
   <a href="{{ url_for('index') }}"><span class="ic">🏠</span>{{ t('nav_home') }}</a>
-  <a href="#cats"><span class="ic">▦</span>{{ t('nav_categories') }}</a>
-  <button type="button" id="cartBtnMobile"><span class="ic">🛒</span>{{ t('cart') }}<span class="n" id="cartCountMobile" style="display:none">0</span></button>
+  <a href="{{ url_for('wishlist_page') }}"><span class="ic">🤍</span>{{ t('wishlist') }}</a>
+  <a href="{{ url_for('index') }}#shop-by-category"><span class="ic">▦</span>{{ t('nav_explore') }}</a>
   <a href="https://homeshopping-deals.blogspot.com" target="_blank" rel="noopener"><span class="ic">📝</span>{{ t('nav_blog') }}</a>
+  <button type="button" id="cartBtnMobile"><span class="ic">🛒</span>{{ t('cart') }}<span class="n" id="cartCountMobile" style="display:none">0</span></button>
 </nav>
 
 <script>window.HS_I18N = {{ js_i18n|tojson }};</script>
-<script src="{{ url_for('static', filename='js/store.js') }}?v=7"></script>
+<script src="{{ url_for('static', filename='js/store.js') }}?v=8"></script>
 </body>
 </html>

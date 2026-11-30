@@ -29,12 +29,17 @@
   function applyTheme() {
     var theme = currentTheme();
     document.documentElement.setAttribute("data-theme", theme);
-    var btn = document.getElementById("themeToggle");
-    if (btn) {
-      btn.textContent = theme === "dark" ? "☀️" : "🌙";
-      btn.setAttribute("aria-label", theme === "dark"
-        ? tr("light_mode", "Light mode") : tr("dark_mode", "Dark mode"));
-    }
+    /* Header button + the copy inside the mega menu (small screens).
+       Buttons carrying data-theme-label keep their text label, which
+       flips between Dark/Light mode with the theme. */
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      var icon = theme === "dark" ? "☀️" : "🌙";
+      var label = theme === "dark"
+        ? tr("light_mode", "Light mode") : tr("dark_mode", "Dark mode");
+      btn.textContent = btn.hasAttribute("data-theme-label")
+        ? icon + " " + label : icon;
+      btn.setAttribute("aria-label", label);
+    });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content",
       theme === "dark" ? "#141a13" : "#4e6e4a");
@@ -438,11 +443,13 @@
     registerServiceWorker();
     addPushOptIn();
 
-    var themeBtn = document.getElementById("themeToggle");
-    if (themeBtn) themeBtn.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-      applyTheme();
+    /* Header button + the copy inside the mega menu (small screens). */
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        applyTheme();
+      });
     });
 
     var cartBtn = document.getElementById("cartBtn");
@@ -464,9 +471,12 @@
     function setMega(open) {
       if (!megaMenu) return;
       megaMenu.classList.toggle("open", open);
-      if (megaTrigger) {
-        megaTrigger.setAttribute("aria-expanded", open ? "true" : "false");
-      }
+      /* Every trigger (cats-row button + header hamburger) stays
+         in sync for screen readers. */
+      document.querySelectorAll("[data-mega-toggle], #megaTrigger")
+        .forEach(function (t) {
+          t.setAttribute("aria-expanded", open ? "true" : "false");
+        });
       /* Lets the panel escape the horizontally scrolling category row
          on small screens while it is open. */
       if (catsNav) catsNav.classList.toggle("menu-open", open);
@@ -475,6 +485,13 @@
       megaTrigger.addEventListener("click", function (ev) {
         ev.stopPropagation();
         setMega(!megaMenu.classList.contains("open"));
+      });
+      /* Header hamburger (small screens) toggles the same panel. */
+      document.querySelectorAll("[data-mega-toggle]").forEach(function (btn) {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          setMega(!megaMenu.classList.contains("open"));
+        });
       });
       megaMenu.addEventListener("focusout", function (ev) {
         if (!megaMenu.contains(ev.relatedTarget)) setMega(false);
