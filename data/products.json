@@ -2381,6 +2381,27 @@
       "sales_note_en": null,
       "sales_note": null,
       "discount_percent": 20
+    },
+    {
+      "id": "led-diy-handmade-mini-tulip-night-light-materials-cute-home",
+      "created_at": "2026-11-30T07:13:29.321068+00:00",
+      "sales": 322,
+      "commission_rate": 0.07,
+      "name_en": "LED DIY Handmade Mini Tulip Night Light Materials Cute Home Decor Birthday Gift For Girl Family Friend Child Christmas Ornament",
+      "name": "LED DIY Handmade Mini Tulip Night Light Materials Cute Home Decor Birthday Gift For Girl Family Friend Child Christmas Ornament",
+      "description_en": "LED DIY Handmade Mini Tulip Night Light Materials Cute Home Decor Birthday Gift For Girl Family Friend Child Christmas Ornament",
+      "description": "LED DIY Handmade Mini Tulip Night Light Materials Cute Home Decor Birthday Gift For Girl Family Friend Child Christmas Ornament",
+      "category_en": "Electronics",
+      "category": "electronics",
+      "price_usd": 8.25,
+      "old_price_usd": 27.11,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sbf40b38ad4bc42daa290a90a426e6249Y.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c4pOvEmZ",
+      "aliexpress_item_id": "1005007617487213",
+      "rating": 4.7,
+      "sales_note_en": null,
+      "sales_note": null,
+      "discount_percent": 69
     }
   ],
   "store": "Home Shopping",
