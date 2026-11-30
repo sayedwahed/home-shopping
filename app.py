@@ -609,6 +609,20 @@ def create_app():
         """
         return render_template("tiktok-callback.html", base_url=_base_url())
 
+    @app.route("/tiktokkHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH.txt")
+    def tiktok_site_verification_file():
+        """TikTok developer URL-prefix site verification file.
+
+        TikTok requires this exact file (name + content) at the site
+        root to verify the https://home-shopping-opal.vercel.app/
+        URL prefix property. The value is a public verification
+        token, not a secret.
+        """
+        return app.response_class(
+            "kHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH",
+            mimetype="text/plain",
+        )
+
     @app.route("/go/<product_id>")
     def go_page(product_id):
         """Disclosure interstitial (spec system 5, read-only page).
