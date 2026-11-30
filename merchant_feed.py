@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Google Merchant Center product feed (RSS 2.0 + g: namespace).
+
+Builds the feed from real catalog data only — every value comes from
+the store DB (seeded from data/products.json). Deliberately OMITTED,
+because no honest data exists for them and values must never be
+invented:
+  * brand — products.json carries no brand data (the AliExpress
+    Affiliate API returns none). Google accepts a feed without brand
+    and reports per-product diagnostics; that honest test is exactly
+    what Sayed asked for (2026-11-30).
+  * gtin / mpn — same reason: no data, never invented.
+  * shipping — the store is an affiliate storefront; it does not ship
+    anything, so there is no shipping data to report.
+  * google_product_category — no verified mapping from our categories
+    to Google's taxonomy; omitted rather than guessed.
+
+Prices: <g:price> is the price the customer pays today (price_usd).
+When old_price_usd is higher, it becomes the regular <g:price> and
+price_usd the <g:sale_price> (Google's sale convention).
+
+Pure stdlib. No network, no secrets.
+"""
+
+from xml.sax.saxutils import escape as _xml_escape
+
+TITLE_LIMIT = 150
+DESCRIPTION_LIMIT = 5000
+_G_NS = "http://base.google.com/ns/1.0"
+
+
+def _truncate(text, limit):
+    """Cut to `limit` chars at a word boundary; '' for missing text."""
+    if not text:
+        return ""
+    text = str(text).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return cut or text[:limit]
+
+
+def _money(value):
+    """A USD amount as Google expects it: '12.34 USD'."""
+    return "%.2f USD" % float(value)
+
+
+def product_item(product, base_url):
+    """One <item> for a catalog row, or None if it lacks real data.
+
+    A product without a title, a price, or an image is skipped rather
+    than shipped with a placeholder.
+    """
+    pid = product.get("id")
+    title = _truncate(product.get("title"), TITLE_LIMIT)
+    price = product.get("price_usd")
+    image = product.get("image_url")
+    if not pid or not title or price is None or not image:
+        return None
+    link = "%s/product/%s" % (base_url.rstrip("/"), pid)
+    description = _truncate(
+        product.get("description") or title, DESCRIPTION_LIMIT)
+    old_price = product.get("old_price_usd")
+    lines = ["<item>"]
+    lines.append("<g:id>%s</g:id>" % _xml_escape(str(pid)))
+    lines.append("<title>%s</title>" % _xml_escape(title))
+    lines.append("<description>%s</description>"
+                 % _xml_escape(description))
+    lines.append("<link>%s</link>" % _xml_escape(link))
+    lines.append("<g:image_link>%s</g:image_link>"
+                 % _xml_escape(image))
+    if old_price and float(old_price) > float(price):
+        lines.append("<g:price>%s</g:price>" % _money(old_price))
+        lines.append("<g:sale_price>%s</g:sale_price>" % _money(price))
+    else:
+        lines.append("<g:price>%s</g:price>" % _money(price))
+    lines.append("<g:availability>in_stock</g:availability>")
+    lines.append("<g:condition>new</g:condition>")
+    lines.append("</item>")
+    return "\n".join(lines)
+
+
+def build_feed_xml(products, base_url):
+    """Full feed XML for an iterable of catalog rows."""
+    items = []
+    skipped = 0
+    for product in products:
+        # DB rows support dict-style access; plain dicts too.
+        row = product if isinstance(product, dict) else dict(product)
+        item = product_item(row, base_url)
+        if item is None:
+            skipped += 1
+        else:
+            items.append(item)
+    parts = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<rss version="2.0" xmlns:g="%s">' % _G_NS,
+             "<channel>",
+             "<title>Home Shopping</title>",
+             "<link>%s/</link>" % base_url.rstrip("/"),
+             "<description>Selected AliExpress products with big "
+             "discounts.</description>"]
+    parts.extend(items)
+    parts.append("</channel>")
+    parts.append("</rss>")
+    return "\n".join(parts), len(items), skipped

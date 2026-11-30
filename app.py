@@ -67,6 +67,7 @@ import geo
 import i18n as i18n_mod
 import image_utils
 import mail as mail_mod
+import merchant_feed as feed_mod
 import pricing as pricing_mod
 import push as push_mod
 import security
@@ -698,6 +699,19 @@ def create_app():
             xml.append(entry + "</url>")
         xml.append("</urlset>")
         return "\n".join(xml), 200, {"Content-Type": "application/xml"}
+
+    @app.route("/merchant-feed.xml")
+    def merchant_feed():
+        # Google Merchant Center product feed (free listings), built
+        # live from the catalog DB so prices stay current. Links use
+        # the canonical base (Vercel) on every host. Brand, GTIN and
+        # shipping are deliberately omitted — no honest data exists
+        # for them (see merchant_feed.py); Google's diagnostics will
+        # say per product what that costs us.
+        products = store_db.get_all_products(g.db)
+        xml, _count, _skipped = feed_mod.build_feed_xml(
+            products, _canonical_base())
+        return xml, 200, {"Content-Type": "application/xml"}
 
     @app.route("/robots.txt")
     def robots():
