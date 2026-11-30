@@ -2402,6 +2402,27 @@
       "sales_note_en": null,
       "sales_note": null,
       "discount_percent": 69
+    },
+    {
+      "id": "all-in-1-electronics-cleaning-kit-for-iphone-airpods-phone-s",
+      "created_at": "2026-11-30T20:11:16.349797+00:00",
+      "sales": 407,
+      "commission_rate": 0.09,
+      "name_en": "All-in-1 Electronics Cleaning Kit for iPhone AirPods, Phone Screen Cleaner, Charging Port & Speaker Brush, Tech Cleaning Tool",
+      "name": "All-in-1 Electronics Cleaning Kit for iPhone AirPods, Phone Screen Cleaner, Charging Port & Speaker Brush, Tech Cleaning Tool",
+      "description_en": "All-in-1 Electronics Cleaning Kit for iPhone AirPods, Phone Screen Cleaner, Charging Port & Speaker Brush, Tech Cleaning Tool",
+      "description": "All-in-1 Electronics Cleaning Kit for iPhone AirPods, Phone Screen Cleaner, Charging Port & Speaker Brush, Tech Cleaning Tool",
+      "category_en": "Electronics",
+      "category": "electronics",
+      "price_usd": 3.83,
+      "old_price_usd": 8.69,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sf801c2bf7bc44f4da3cc9fba7a367307p.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c2yPvJPR",
+      "aliexpress_item_id": "1005010705750268",
+      "rating": 4.6,
+      "sales_note_en": null,
+      "sales_note": null,
+      "discount_percent": 55
     }
   ],
   "store": "Home Shopping",
