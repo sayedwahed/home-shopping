@@ -655,7 +655,7 @@ def create_app():
         token, not a secret.
         """
         return app.response_class(
-            "kHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH",
+            "tiktok-developers-site-verification=kHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH",
             mimetype="text/plain",
         )
 
