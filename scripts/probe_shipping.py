@@ -39,12 +39,18 @@ JSON_PATH = os.path.join(BASE_DIR, "data", "products.json")
 METHOD = "aliexpress.affiliate.product.shipping.get"
 
 
-def fetch_shipping(item_id, ship_to, app_key, app_secret, tracking_id):
-    """One shipping.get call. Returns the parsed JSON response."""
+def fetch_shipping(item_id, price_usd, ship_to, app_key, app_secret,
+                   tracking_id):
+    """One shipping.get call. Returns the parsed JSON response.
+
+    The method requires target_sale_price (the product's current sale
+    price) — without it the API answers MissingParameter.
+    """
     return refresh_mod.api_call(
         METHOD,
         {
             "product_id": item_id,
+            "target_sale_price": price_usd,
             "ship_to_country": ship_to,
             "target_currency": "USD",
             "target_language": "EN",
@@ -133,7 +139,8 @@ def main(argv=None):
         item_id = str(product["aliexpress_item_id"])
         try:
             result = fetch_shipping(
-                item_id, args.ship_to, app_key, app_secret, tracking_id)
+                item_id, product.get("price_usd"), args.ship_to,
+                app_key, app_secret, tracking_id)
         except Exception as exc:  # noqa: BLE001 - report, don't crash
             print("%s: CALL FAILED: %s" % (item_id, exc)[:300])
             continue

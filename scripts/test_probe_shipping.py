@@ -108,11 +108,12 @@ def _worker_fetch_params():
     with mock.patch("refresh_prices.api_call",
                     return_value=GOOD_RESPONSE) as fake:
         probe_mod.fetch_shipping(
-            "2261799821639032", "US", "KEY", "SECRET", "TRACK")
+            "2261799821639032", 3.01, "US", "KEY", "SECRET", "TRACK")
     assert fake.call_count == 1, fake.call_count
     method, biz, key, secret = fake.call_args.args
     assert method == METHOD, method
     assert biz["product_id"] == "2261799821639032", biz
+    assert biz["target_sale_price"] == 3.01, biz
     assert biz["ship_to_country"] == "US", biz
     assert biz["target_currency"] == "USD", biz
     assert biz["tracking_id"] == "TRACK", biz
