@@ -218,11 +218,16 @@ def create_app():
         # Every response carries these headers (spec system 1).
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "img-src 'self' https://ae-pic-a1.aliexpress-media.com data:; "
+            "img-src 'self' https://ae-pic-a1.aliexpress-media.com "
+            "https://www.google-analytics.com data:; "
             "media-src 'self' https://video.aliexpress-media.com "
             "https://gv-vod-cdn.aliexpress-media.com "
             "https://ae01.alicdn.com; "
-            "style-src 'self'; script-src 'self'; "
+            "style-src 'self'; "
+            "script-src 'self' https://www.googletagmanager.com "
+            "https://www.google-analytics.com; "
+            "connect-src 'self' https://www.google-analytics.com "
+            "https://region1.google-analytics.com; "
             "font-src 'self'; object-src 'none'; "
             "base-uri 'self'; frame-ancestors 'none'"
         )
