@@ -1,3 +1,4 @@
+# Schedule re-registered 2026-11-30 — no functional change
 # Daily product finder (companion to the price refresh).
 #
 # Runs scripts/find_products.py in --add mode: up to 50 NEW products a
@@ -23,7 +24,7 @@
 # fails, the script logs the exact error, exits non-zero, and adds
 # nothing.
 
-name: Find products (auto-add)
+name: Find products (auto -add)
 
 on:
   schedule:
