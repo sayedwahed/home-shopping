@@ -50,6 +50,7 @@ import os
 from collections import Counter
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
 
 import requests  # third-party: TikTok Content Posting API calls
@@ -810,7 +811,17 @@ def create_app():
                 headers={"Content-Range": "bytes 0-%d/%d" % (size - 1, size),
                          "Content-Type": "video/mp4"},
                 timeout=180)
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            # Log only the upload host + exception type (never the full
+            # URL, which may carry a signature, and never any secret).
+            # The error log on PythonAnywhere shows the exact failure
+            # (proxy refusal, SSL error, timeout, ...) for diagnosis.
+            try:
+                upload_host = urlparse(upload_url).netloc or "?"
+            except Exception:
+                upload_host = "?"
+            app.logger.error("TikTok draft PUT failed: host=%s type=%s",
+                             upload_host, type(exc).__name__)
             return jsonify({"ok": False,
                             "error": "Video upload to TikTok failed."}), 502
         if put_resp.status_code not in (200, 201):
