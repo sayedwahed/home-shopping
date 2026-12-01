@@ -23,7 +23,11 @@
     <div class="cat">{{ cat_label(p['category']) }}</div>
     <div class="name"><a href="{{ url_for('product_page', product_id=p['id']) }}">{{ p['title'] }}</a></div>
     {% if not compact %}
+    {% if p['rating'] %}
     <div class="stars">{% for i in range(5) %}{{ '★' if i < p['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ p['rating'] }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</small></div>
+    {% elif p['feedback_rate'] %}
+    <div class="stars"><small>{{ t('positive_feedback')|format(p['feedback_rate']) }}{% if p['reviews'] %} · {{ p['reviews'] }}{% endif %}</small></div>
+    {% endif %}
     {% endif %}
     <div class="price-row">
       <div class="price">${{ '%.2f'|format(p['price_usd']) }}{% if p['old_price_usd'] %}<span class="old">${{ '%.2f'|format(p['old_price_usd']) }}</span>{% endif %}</div>

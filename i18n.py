@@ -417,6 +417,12 @@ STRINGS = {
         "es": "%s de 5",
         "ar": "%s من 5",
     },
+    "positive_feedback": {
+        "en": "%s%% positive feedback",
+        "fr": "%s %% d'avis positifs",
+        "es": "%s %% de opiniones positivas",
+        "ar": "تقييمات إيجابية بنسبة %s%%",
+    },
     "discount_label": {
         "en": "Discount: %s%%",
         "fr": "Réduction : %s %%",

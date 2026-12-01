@@ -354,6 +354,17 @@ def create_app():
         out = []
         for p in products:
             d = dict(p)
+            # Rating hygiene (defense in depth): a `rating` above 5 is
+            # not a star rating — it is a legacy AliExpress
+            # positive-feedback percentage stored in the wrong field.
+            # Show it as feedback, never as "98.7/5". The migration in
+            # data/products.json already moved these to `feedback_rate`;
+            # this also covers any stale database row that still has one.
+            rating = d.get("rating")
+            if isinstance(rating, (int, float)) and rating > 5:
+                if not d.get("feedback_rate"):
+                    d["feedback_rate"] = rating
+                d["rating"] = None
             price, old, discount = pricing_mod.display_price(d, policy)
             d["price_usd"] = price
             d["old_price_usd"] = old
@@ -428,7 +439,7 @@ def create_app():
         except ValueError:
             return None
 
-    def _new_product_ids(conn, days=3):
+    def _new_product_ids(conn, days=7):
         """IDs of products added within the last `days` days (real dates)."""
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         ids = set()
@@ -437,6 +448,24 @@ def create_app():
             if created is not None and created >= cutoff:
                 ids.add(row["id"])
         return ids
+
+    def _quality(p):
+        """Internal quality score for RANKING only (never displayed).
+
+        The star rating when the product has one, else the
+        positive-feedback percentage on the same 0-5 scale
+        (90% == 4.5 — the same equivalence the finder uses). A
+        percentage is never shown as stars; this only keeps the
+        deal-of-the-day / category-circle / bundle rankings working
+        now that most products carry feedback instead of stars.
+        """
+        rating = p.get("rating")
+        if isinstance(rating, (int, float)) and rating:
+            return rating
+        feedback = p.get("feedback_rate")
+        if isinstance(feedback, (int, float)) and feedback:
+            return feedback / 20.0
+        return 0
 
     def _reviews_count(value):
         """Sold-count as a plain number for sorting.
@@ -462,7 +491,7 @@ def create_app():
         if not discounted:
             return None
         return max(discounted,
-                   key=lambda p: (p["discount_percent"], p.get("rating") or 0))
+                   key=lambda p: (p["discount_percent"], _quality(p)))
 
     @app.route("/")
     def index():
@@ -526,7 +555,7 @@ def create_app():
             # reviews is None or a string like "Over 5,000 sold" —
             # compare its digit count, never the raw value.
             rep = max(in_cat,
-                      key=lambda p: (p.get("rating") or 0,
+                      key=lambda p: (_quality(p),
                                      _reviews_count(p.get("reviews"))))
             cat_circles.append({"slug": cat_name,
                                 "image_url": rep.get("image_url"),
@@ -615,7 +644,7 @@ def create_app():
         # the bundle stays HIDDEN; it appears automatically once the
         # finder adds same-category products.
         bundle_others = sorted(
-            related, key=lambda p: p.get("rating") or 0, reverse=True)[:2]
+            related, key=lambda p: _quality(p), reverse=True)[:2]
         bundle = [product] + bundle_others if bundle_others else []
         all_products = _apply_pricing(store_db.get_all_products(g.db))
         return render_template(

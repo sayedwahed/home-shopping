@@ -210,7 +210,8 @@ def _worker_render_product():
     import db as store_db
     conn = store_db.connect()
     row = conn.execute(
-        "SELECT id, title, price_usd, discount_percent, rating, category"
+        "SELECT id, title, price_usd, discount_percent, rating,"
+        " feedback_rate, category"
         " FROM products WHERE discount_percent > 0"
         " ORDER BY LENGTH(title) DESC LIMIT 1").fetchone()
     assert row is not None, "no discounted product in seeded DB"
@@ -238,7 +239,15 @@ def _worker_render_product():
     assert desc != product["title"], "meta description is the raw title"
     assert ("$%.2f" % product["price_usd"]) in desc, desc
     assert ("(%d%% off)" % product["discount_percent"]) in desc, desc
-    assert ("rated %g/5" % product["rating"]) in desc, desc
+    # Rating in the description is honest: stars only for a real 0-5
+    # rating, otherwise the positive-feedback percentage.
+    if product["rating"]:
+        assert ("rated %g/5" % product["rating"]) in desc, desc
+        assert "/5" in desc, desc
+    elif product["feedback_rate"]:
+        assert ("%g%% positive feedback"
+                % product["feedback_rate"]) in desc, desc
+        assert "rated " not in desc, desc
     # The full title stays visible on the page itself (breadcrumb / data).
     assert product["title"] in html, "full title not visible on page"
 

@@ -253,16 +253,34 @@ def _to_int(value, default=0):
     return int(number) if number is not None else default
 
 
-def normalise_rating(raw):
-    """evaluate_rate arrives as 4.9, or as a percentage like '97%'.
+def split_evaluate_rate(raw):
+    """Split AliExpress evaluate_rate into (star_rating, feedback_rate).
 
-    Returns a 0-5 float, or None when it cannot be read."""
+    evaluate_rate arrives either as a 0-5 star value (4.9) or as a
+    positive-feedback percentage (97 or '97%'). Returns
+    (star_or_None, percent_or_None) — never converts one into the
+    other, so a percentage is never displayed as stars.
+    """
     value = _to_float(raw, None)
-    if value is None:
-        return None
-    if value > 5:  # a percentage (e.g. 97) -> 5-star scale
-        return round(value / 20.0, 1)
-    return round(value, 1)
+    if value is None or value <= 0:
+        return None, None
+    if value > 5:  # a percentage (e.g. 97)
+        return None, round(value, 1)
+    return round(value, 1), None
+
+
+def quality_value(rating, feedback_rate):
+    """Internal quality score on the 0-5 scale, for RANKING only.
+
+    The star rating when present, else the feedback percentage mapped
+    to the same scale (90% == 4.5 — the same equivalence the filters
+    use). Never displayed as stars.
+    """
+    if rating:
+        return rating
+    if feedback_rate:
+        return feedback_rate / 20.0
+    return 0
 
 
 def normalise_rate(raw):
@@ -340,7 +358,7 @@ def normalise_candidate(raw):
     discount = normalise_rate(raw.get("discount"))
     if discount is None and original and original > price:
         discount = (original - price) / original
-    rating = normalise_rating(raw.get("evaluate_rate"))
+    rating, feedback_rate = split_evaluate_rate(raw.get("evaluate_rate"))
     sales = _to_int(raw.get("lastest_volume"),
                     _to_int(raw.get("sale_volume"),
                             _to_int(raw.get("volume"), 0)))
@@ -364,6 +382,7 @@ def normalise_candidate(raw):
         "old_price_usd": round(original, 2) if original and original > price else None,
         "discount": round(discount, 2) if discount is not None else None,
         "rating": rating,
+        "feedback_rate": feedback_rate,
         "sales": sales,
         "commission_rate": commission,
         "category": str(category).strip(),
@@ -406,14 +425,27 @@ def score(candidate):
 
     commission = candidate.get("commission_rate") or 0
     discount = candidate.get("discount") or 0
-    rating = candidate.get("rating") or 0
+    rating = quality_value(candidate.get("rating"),
+                           candidate.get("feedback_rate"))
     sales = candidate.get("sales") or 0
     return commission * discount * rating * math.log10(1 + sales)
 
 
 def qualifies(candidate):
-    """True when the candidate passes every configured filter."""
-    if candidate["rating"] is None or candidate["rating"] < MIN_RATING:
+    """True when the candidate passes every configured filter.
+
+    Quality bar: a real star rating >= 4.5, or a positive-feedback
+    percentage at the equivalent bar (90% == 4.5 stars).
+    """
+    rating = candidate.get("rating")
+    feedback = candidate.get("feedback_rate")
+    if rating is not None:
+        if rating < MIN_RATING:
+            return False
+    elif feedback is not None:
+        if feedback < MIN_RATING * 20:
+            return False
+    else:
         return False
     if candidate["sales"] < MIN_ORDERS:
         return False
@@ -549,6 +581,13 @@ def _slug(title, item_id):
     return slug or ("product-%s" % item_id)
 
 
+def _norm_name(title):
+    """Normalised product title for dedupe: lowercase, non-alphanumerics
+    collapsed to single spaces, so the same listing under a different
+    seller matches even with different punctuation or casing."""
+    return re.sub(r"[^a-z0-9]+", " ", (title or "").lower()).strip()
+
+
 def to_store_product(candidate, affiliate_link, used_ids):
     """Convert a ranked candidate into a products.json entry."""
     product_id = _slug(candidate["title"], candidate["aliexpress_item_id"])
@@ -582,6 +621,7 @@ def to_store_product(candidate, affiliate_link, used_ids):
         "affiliate_link": affiliate_link,
         "aliexpress_item_id": candidate["aliexpress_item_id"],
         "rating": candidate["rating"],
+        "feedback_rate": candidate.get("feedback_rate"),
         "sales_note_en": ("Over %s sold" % f"{candidate['sales']:,}"
                           if candidate["sales"] >= 1000 else None),
         "sales_note": None,
@@ -611,19 +651,46 @@ def write_candidates(candidates, path_json, path_md):
              % (MIN_RATING, MIN_ORDERS, MIN_COMMISSION_RATE * 100,
                 MIN_DISCOUNT * 100)]
     for i, cand in enumerate(candidates, 1):
+        if cand.get("rating") is not None:
+            rating_txt = "%s/5" % cand["rating"]
+        elif cand.get("feedback_rate") is not None:
+            rating_txt = "%s%% positive feedback" % cand["feedback_rate"]
+        else:
+            rating_txt = "n/a"
         lines.append(
             "%d. **%s** — $%.2f%s, rating %s, %s orders, commission %.1f%%, "
             "discount %.0f%%, score %.2f — item %s"
             % (i, cand["title"], cand["price_usd"],
                (" (was $%.2f)" % cand["old_price_usd"])
                if cand["old_price_usd"] else "",
-               cand["rating"], f"{cand['sales']:,}",
+               rating_txt, f"{cand['sales']:,}",
                (cand["commission_rate"] or 0) * 100,
                (cand["discount"] or 0) * 100,
                cand.get("score", 0), cand["aliexpress_item_id"]))
     with open(path_md, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return path_json, path_md
+
+
+def dedupe_by_name(candidates, existing_names):
+    """Drop candidates whose normalised title is already in the store.
+
+    `existing_names` is the set of normalised titles already in
+    data/products.json. Same-run duplicates are dropped too. Returns
+    the kept candidates; skipped ones are logged.
+    """
+    kept = []
+    seen = set(existing_names)
+    for cand in candidates:
+        name = _norm_name(cand.get("title"))
+        if name and name in seen:
+            print("  skipped %s: same product name already in the store."
+                  % cand["aliexpress_item_id"])
+            continue
+        kept.append(cand)
+        if name:
+            seen.add(name)
+    return kept
 
 
 def main():
@@ -682,6 +749,12 @@ def main():
                   if c["aliexpress_item_id"] not in existing_ids]
     print("%d candidate(s) are new (not already in the store)."
           % len(new_ranked))
+    # Dedupe by product name too: the same product can be listed under
+    # a different AliExpress item id (different seller, same title) —
+    # the suction-holder mat entered the store twice that way.
+    existing_names = {_norm_name(p.get("name_en") or p.get("name"))
+                      for p in store_data.get("products", [])}
+    new_ranked = dedupe_by_name(new_ranked, existing_names)
 
     if args.dry_run:
         top = new_ranked[:args.max]

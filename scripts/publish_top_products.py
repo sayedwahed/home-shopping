@@ -132,10 +132,14 @@ def _local_score(candidate):
     """Finder score formula (commission x discount x rating x log10).
 
     Only used if find_products cannot be imported; identical formula.
+    A feedback-only product scores on the equivalent 0-5 scale
+    (90% == 4.5) — the percentage itself is never a star rating.
     """
     commission = candidate.get("commission_rate") or 0
     discount = candidate.get("discount") or 0
     rating = candidate.get("rating") or 0
+    if not rating and candidate.get("feedback_rate"):
+        rating = candidate["feedback_rate"] / 20.0
     sales = candidate.get("sales") or 0
     return commission * discount * rating * math.log10(1 + sales)
 
@@ -177,6 +181,7 @@ def product_score(product):
         "commission_rate": product.get("commission_rate") or 1.0,
         "discount": discount_fraction(product),
         "rating": product.get("rating") or 0,
+        "feedback_rate": product.get("feedback_rate") or 0,
         "sales": parse_sales(product),
     }
     if finder_score is not None:
@@ -293,6 +298,13 @@ def build_search_description(product):
     price = money(product.get("price_usd"))
     discount_pct = round(discount_fraction(product) * 100)
     rating = product.get("rating")
+    feedback = product.get("feedback_rate")
+    # A rating above 5 is a legacy feedback percentage in the wrong
+    # field — never write it as "/5".
+    if isinstance(rating, (int, float)) and rating > 5:
+        if not feedback:
+            feedback = rating
+        rating = None
     if price and discount_pct > 0:
         first = "%s — now %s (%d%% off) on AliExpress" % (
             name, price, discount_pct)
@@ -302,6 +314,8 @@ def build_search_description(product):
         first = "%s — deal on AliExpress" % name
     if rating:
         first += ", rated %s/5" % rating
+    elif feedback:
+        first += ", %s%% positive feedback" % feedback
     text = "%s. Top deal from Home Shopping." % first
     if len(text) > 150:
         cut = text[:150].rsplit(" ", 1)[0].strip()

@@ -48,7 +48,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import db as store_db  # noqa: E402
-from find_products import gallery_images, valid_video_url  # noqa: E402
+from find_products import (gallery_images, split_evaluate_rate,
+                            valid_video_url)  # noqa: E402
 
 API_URL = "https://api-sg.aliexpress.com/sync"
 
@@ -117,9 +118,9 @@ def compute_updates(current, info):
     """Compare API productdetail `info` against normalized `current`.
 
     `current` uses the normalized keys price_usd, old_price_usd,
-    image_url, video_url, rating, discount_percent. Returns
-    {field: new_value} for the fields that actually changed, using
-    the same normalized keys.
+    image_url, video_url, rating, feedback_rate, discount_percent.
+    Returns {field: new_value} for the fields that actually changed,
+    using the same normalized keys.
 
     Only fields the API returned a usable value for are ever set, and
     only when the value differs — so a product whose API data matches
@@ -154,14 +155,22 @@ def compute_updates(current, info):
     video = valid_video_url(info.get("product_video_url"))
     if video and video != current.get("video_url"):
         updates["video_url"] = video
-    rating = info.get("evaluate_rate")
-    if rating:
-        try:
-            rate = float(str(rating).replace("%", ""))
-            if rate > 0 and round(rate, 1) != current.get("rating"):
-                updates["rating"] = round(rate, 1)
-        except (TypeError, ValueError):
-            pass
+    # evaluate_rate is either a 0-5 star value or a positive-feedback
+    # percentage — never store a percentage as stars. A real star rating
+    # replaces any feedback percentage; a percentage clears any legacy
+    # value still sitting in the rating field.
+    star, feedback = split_evaluate_rate(info.get("evaluate_rate"))
+    if star is not None:
+        if star != current.get("rating"):
+            updates["rating"] = star
+        if current.get("feedback_rate") is not None:
+            updates["feedback_rate"] = None
+    elif feedback is not None:
+        if feedback != current.get("feedback_rate"):
+            updates["feedback_rate"] = feedback
+        if isinstance(current.get("rating"), (int, float)) \
+                and current["rating"] > 5:
+            updates["rating"] = None
     if "price_usd" in updates or "old_price_usd" in updates:
         new = updates.get("price_usd", current.get("price_usd"))
         old = updates.get("old_price_usd", current.get("old_price_usd"))
@@ -186,6 +195,7 @@ def refresh_one(conn, product, app_key, app_secret, tracking_id, stamp):
         "image_url": product["image_url"],
         "video_url": product["video_url"],
         "rating": product["rating"],
+        "feedback_rate": product["feedback_rate"],
         "discount_percent": product["discount_percent"],
     }
     updates = compute_updates(current, info)
@@ -236,6 +246,7 @@ def refresh_json_product(product, app_key, app_secret, tracking_id):
         "image_url": product.get("image"),
         "video_url": product.get("video_url"),
         "rating": product.get("rating"),
+        "feedback_rate": product.get("feedback_rate"),
         "discount_percent": product.get("discount_percent"),
     }
     updates = compute_updates(current, info)

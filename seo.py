@@ -44,6 +44,16 @@ def product_meta_description(product):
     price = product.get("price_usd")
     discount = product.get("discount_percent") or 0
     rating = product.get("rating")
+    feedback = product.get("feedback_rate")
+    # A rating above 5 is a legacy feedback percentage in the wrong
+    # field — never render it as "/5".
+    try:
+        if rating is not None and float(rating) > 5:
+            if not feedback:
+                feedback = rating
+            rating = None
+    except (TypeError, ValueError):
+        pass
     sentence = name
     if price is not None:
         try:
@@ -60,6 +70,11 @@ def product_meta_description(product):
             if rating:
                 try:
                     sentence += ", rated %g/5" % float(rating)
+                except (TypeError, ValueError):
+                    pass
+            elif feedback:
+                try:
+                    sentence += ", %g%% positive feedback" % float(feedback)
                 except (TypeError, ValueError):
                     pass
     sentence += ". Top deal from Home Shopping."

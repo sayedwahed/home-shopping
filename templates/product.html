@@ -21,8 +21,8 @@
   "name": {{ product['title']|tojson }},
   "description": {{ product['description']|tojson }},
   "image": {{ product['image_url']|tojson }},
-  "aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ product['rating'] }}", "bestRating": "5"},
-  "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=product['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
+  {% if product['rating'] %}"aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ product['rating'] }}", "bestRating": "5"},
+  {% endif %}"offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=product['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
 }
 </script>
 <script type="application/ld+json">
@@ -81,7 +81,14 @@
     <div>
       <div class="cat" style="font-size:12px;color:#666;margin-bottom:5px">{{ cat_label(product['category']) }}</div>
       <h1>{{ product['title'] }}{% if is_new %} <span class="badge-new inline">{{ t('new_badge') }}</span>{% endif %}{% if best_seller_id and product['id'] == best_seller_id %} <span class="badge-best inline">{{ t('best_seller') }}</span>{% endif %}</h1>
+      {# Stars only for a real 0-5 rating. A positive-feedback percentage
+         (e.g. 98.7) is shown as feedback, never as "98.7/5" — see
+         _apply_pricing, which moves any legacy rating > 5 there. #}
+      {% if product['rating'] %}
       <div class="stars">{% for i in range(5) %}{{ '★' if i < product['rating']|round(0, 'floor')|int else '☆' }}{% endfor %} <small>{{ t('out_of_5')|format(product['rating']) }}{% if product['reviews'] %} · {{ product['reviews'] }}{% endif %}</small></div>
+      {% elif product['feedback_rate'] %}
+      <div class="stars"><small>{{ t('positive_feedback')|format(product['feedback_rate']) }}{% if product['reviews'] %} · {{ product['reviews'] }}{% endif %}</small></div>
+      {% endif %}
       <div class="price" style="font-size:26px">${{ '%.2f'|format(product['price_usd']) }}{% if product['old_price_usd'] %}<span class="old">${{ '%.2f'|format(product['old_price_usd']) }}</span>{% endif %}</div>
       {% if product['discount_percent'] %}<div class="sales">{{ t('discount_label')|format(product['discount_percent']) }}</div>{% endif %}
       <p class="desc">{{ product['description'] }}</p>

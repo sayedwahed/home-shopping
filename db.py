@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS products (
     affiliate_url       TEXT NOT NULL,
     aliexpress_item_id  TEXT,
     rating              REAL,
+    feedback_rate       REAL,
     reviews             TEXT,
     reviews_ar          TEXT,
     discount_percent    INTEGER,
@@ -291,6 +292,33 @@ def _ensure_media_columns(conn):
                     "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
 
 
+def _ensure_feedback_column(conn):
+    """Add the positive-feedback column to an existing products table.
+
+    Same pattern as _ensure_media_columns: fresh tables already have
+    it via the schema above; older tables get it here at import, so
+    the storefront can always rely on the column existing.
+
+    feedback_rate: AliExpress positive-feedback percentage (e.g. 98.7)
+    for products whose evaluate_rate arrived as a percentage. It is
+    NEVER a star rating — templates show it as "% positive feedback"
+    and the star-rating column stays NULL for those products.
+    """
+    cols = (("feedback_rate", "REAL"),)
+    if conn.postgres:
+        for name, typ in cols:
+            conn.execute(
+                "ALTER TABLE products ADD COLUMN IF NOT EXISTS %s %s"
+                % (name, typ))
+    else:
+        existing = {r[1] for r in conn.execute(
+            "PRAGMA table_info(products)").fetchall()}
+        for name, typ in cols:
+            if name not in existing:
+                conn.execute(
+                    "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
+
+
 def init_db(db_path=DB_PATH):
     """Create all tables and indexes (safe to run repeatedly)."""
     conn = connect(db_path)
@@ -298,9 +326,26 @@ def init_db(db_path=DB_PATH):
         conn.executescript(_schema_sql(conn.postgres))
         _ensure_i18n_columns(conn)
         _ensure_media_columns(conn)
+        _ensure_feedback_column(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _seed_created(product, stamp):
+    """created_at for a newly inserted product.
+
+    products.json carries the real first-seen date (the finder stamps
+    `created_at` when it adds a product), so a fresh seed — e.g. on a
+    serverless host with an ephemeral database — keeps the true date
+    instead of stamping every product with today. That is what the
+    storefront NEW badge reads; without it every deploy made the whole
+    catalog "new". Falls back to `stamp` when the entry has no date.
+    """
+    raw = (product.get("created_at") or "").strip()
+    if len(raw) >= 10 and raw[4] == "-" and raw[7] == "-":
+        return raw
+    return stamp
 
 
 def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
@@ -352,6 +397,7 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 "affiliate_url": p.get("affiliate_link"),
                 "aliexpress_item_id": p.get("aliexpress_item_id"),
                 "rating": p.get("rating"),
+                "feedback_rate": p.get("feedback_rate"),
                 "reviews": p.get("sales_note_en") or p.get("sales_note"),
                 "reviews_ar": p.get("sales_note"),
                 "discount_percent": p.get("discount_percent"),
@@ -363,7 +409,8 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                         category, category_ar, price_usd,
                         old_price_usd, currency, image_url, video_url,
                         images, affiliate_url,
-                        aliexpress_item_id, rating, reviews, reviews_ar,
+                        aliexpress_item_id, rating, feedback_rate,
+                        reviews, reviews_ar,
                         discount_percent,
                         clicks, created_at, updated_at)
                        VALUES (:id, :title, :title_ar, :description,
@@ -372,9 +419,11 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                         :old_price_usd, :currency, :image_url, :video_url,
                         :images,
                         :affiliate_url, :aliexpress_item_id, :rating,
+                        :feedback_rate,
                         :reviews, :reviews_ar,
-                        :discount_percent, 0, :stamp, :stamp)""",
-                    {**values, "stamp": stamp},
+                        :discount_percent, 0, :created, :stamp)""",
+                    {**values, "stamp": stamp,
+                     "created": _seed_created(p, stamp)},
                 )
                 inserted += 1
             else:
@@ -389,7 +438,8 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                            video_url=:video_url, images=:images,
                            affiliate_url=:affiliate_url,
                            aliexpress_item_id=:aliexpress_item_id,
-                           rating=:rating, reviews=:reviews,
+                           rating=:rating, feedback_rate=:feedback_rate,
+                           reviews=:reviews,
                            reviews_ar=:reviews_ar,
                            discount_percent=:discount_percent,
                            updated_at=:stamp
@@ -409,7 +459,8 @@ def get_all_products(conn, q=None, category=None, sort="featured",
     """Storefront catalog query: search, category filter, sort, max price.
 
     sort: featured (default order) | newest | discount | price-asc | price-desc
-    min_rating: only products rated at least this (real API ratings).
+    min_rating: only products rated at least this (real star ratings,
+    or the equivalent positive-feedback percentage: 4.5 == 90%).
     deals_only: only products with a real discount (discount_percent > 0).
     """
     sql = "SELECT * FROM products WHERE 1=1"
@@ -429,8 +480,12 @@ def get_all_products(conn, q=None, category=None, sort="featured",
         sql += " AND price_usd <= ?"
         params.append(max_price)
     if min_rating is not None:
-        sql += " AND rating >= ?"
+        # A star rating meets the bar directly; a product with only a
+        # positive-feedback percentage meets it at the equivalent bar
+        # (4.5 stars == 90% feedback — the same bar the finder uses).
+        sql += " AND (rating >= ? OR feedback_rate >= ?)"
         params.append(min_rating)
+        params.append(min_rating * 20)
     if deals_only:
         sql += " AND discount_percent > 0"
 
