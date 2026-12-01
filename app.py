@@ -27,6 +27,10 @@ Routes:
   /unsubscribe/<token>  one-click unsubscribe
   /api/push/subscribe   web-push opt-in (system 10)
   /api/push/unsubscribe web-push opt-out
+  /api/tiktok/draft     owner-only TikTok draft upload: exchanges a fresh
+                        authorization code, inits a FILE_UPLOAD video
+                        publish (SELF_ONLY) and PUTs the video to TikTok.
+                        No secrets are logged or stored.
   /admin                admin login (systems 7-8)
   /admin/dashboard      product count, clicks, last 20 errors
   /admin/analytics      clicks per product/day, top countries
@@ -47,6 +51,8 @@ from collections import Counter
 import re
 from datetime import datetime, timedelta, timezone
 from xml.sax.saxutils import escape as xml_escape
+
+import requests  # third-party: TikTok Content Posting API calls
 
 from flask import (
     Flask,
@@ -77,6 +83,16 @@ from publishers.registry import get_publisher, status_list as publisher_status
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# TikTok Content Posting API (Upload mode) — used only by the
+# owner-only /api/tiktok/draft helper. The redirect URI is the one
+# registered in the TikTok developer app (Sandbox + Production).
+TIKTOK_TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
+TIKTOK_VIDEO_INIT_URL = (
+    "https://open.tiktokapis.com/v2/post/publish/video/init/")
+TIKTOK_REDIRECT_URI = "https://home-shopping-opal.vercel.app/tiktok-callback"
+TIKTOK_DRAFT_TITLE = "Touch Sensor Switch - 73% OFF | Link in bio"
+TIKTOK_DRAFT_MAX_VIDEO_BYTES = 100 * 1024 * 1024
 
 # FAQ page (English, store is English-first). Every answer is true of
 # this store: an affiliate storefront — buying, payment, shipping and
@@ -166,6 +182,39 @@ def collection_row(products, predicate, limit=8, minimum=3):
     """
     row = [p for p in products if predicate(p)][:limit]
     return row if len(row) >= minimum else []
+
+
+def _safe_json(resp):
+    """Parsed JSON body of a requests response, or {} when it is not
+    a JSON object (a non-JSON error page must never crash the caller)."""
+    try:
+        data = resp.json()
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _tiktok_error(payload, fallback):
+    """Short, credential-free error string from a TikTok API payload.
+
+    TikTok returns errors in two shapes — the OAuth style
+    {"error": "invalid_grant", "error_description": "..."} and the
+    v2 API style {"error": {"code": "...", "message": "..."}}.
+    Either way only the short code/message is returned, never any
+    request field (no client secret, code or token can appear here).
+    """
+    if isinstance(payload, dict):
+        err = payload.get("error")
+        if isinstance(err, str):
+            desc = payload.get("error_description") or ""
+            text = ("TikTok error %s: %s" % (err, desc)).strip(": ")
+            return text[:200] or fallback
+        if isinstance(err, dict):
+            code = err.get("code") or ""
+            msg = err.get("message") or ""
+            if code or msg:
+                return ("TikTok error %s: %s" % (code, msg)).strip(": ")[:200]
+    return fallback
 
 
 def create_app():
@@ -658,6 +707,115 @@ def create_app():
             "tiktok-developers-site-verification=kHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH",
             mimetype="text/plain",
         )
+
+    @app.route("/api/tiktok/draft", methods=["POST"])
+    @security.rate_limit(security.tiktok_draft_limiter,
+                         lambda: geo.ip_hash(geo.client_ip(request)))
+    def tiktok_draft_upload():
+        """Server-side TikTok draft upload (owner-only helper).
+
+        The cloud browser cannot POST to TikTok's token endpoint, so
+        this endpoint does the three server-side steps for it:
+        1. exchange the authorization code for an access token,
+        2. init a FILE_UPLOAD video publish (SELF_ONLY draft),
+        3. PUT the video bytes to TikTok's upload URL.
+
+        The caller (the store owner, via static/tiktok-draft.html)
+        supplies the Sandbox client key/secret, a FRESH authorization
+        code and the video file. Nothing is logged or stored: the
+        secret, code and access token live only in local variables
+        for the duration of this request, and error responses carry
+        only TikTok's short error code/message. No CSRF token: the
+        form is a plain static page, so the endpoint relies on the
+        client secret (owner-only) plus the per-IP rate limit
+        instead. It is not linked from anywhere on the store.
+        """
+        client_key = (request.form.get("client_key") or "").strip()
+        client_secret = request.form.get("client_secret") or ""
+        code = (request.form.get("code") or "").strip()
+        title = (request.form.get("title") or "").strip()[:500]
+        video = request.files.get("video")
+        if not client_key or not client_secret or not code or video is None:
+            return jsonify({"ok": False,
+                            "error": "Missing client_key, client_secret, "
+                            "code or video file."}), 400
+        video_bytes = video.read()
+        if not video_bytes:
+            return jsonify({"ok": False, "error": "Empty video file."}), 400
+        if len(video_bytes) > TIKTOK_DRAFT_MAX_VIDEO_BYTES:
+            return jsonify({"ok": False,
+                            "error": "Video file too large (max 100 MB)."}), 400
+        size = len(video_bytes)
+        if not title:
+            title = TIKTOK_DRAFT_TITLE
+
+        # 1. Exchange the authorization code for an access token.
+        try:
+            token_resp = requests.post(
+                TIKTOK_TOKEN_URL,
+                data={"client_key": client_key,
+                      "client_secret": client_secret,
+                      "code": code,
+                      "grant_type": "authorization_code",
+                      "redirect_uri": TIKTOK_REDIRECT_URI},
+                timeout=20)
+        except requests.RequestException:
+            return jsonify({"ok": False,
+                            "error": "Could not reach TikTok."}), 502
+        token_data = _safe_json(token_resp)
+        access_token = token_data.get("access_token")
+        if not access_token:
+            return jsonify({"ok": False,
+                            "error": _tiktok_error(
+                                token_data, "Token exchange failed.")}), 502
+
+        # 2. Init a FILE_UPLOAD video publish (private draft).
+        try:
+            init_resp = requests.post(
+                TIKTOK_VIDEO_INIT_URL,
+                headers={"Authorization": "Bearer " + access_token,
+                         "Content-Type": "application/json; charset=UTF-8"},
+                json={"post_info": {
+                    "title": title,
+                    "privacy_level": "SELF_ONLY",
+                    "disable_duet": False,
+                    "disable_comment": False,
+                    "disable_stitch": False,
+                    "video_cover_timestamp_ms": 1000},
+                    "source_info": {
+                        "source": "FILE_UPLOAD",
+                        "video_size": size,
+                        "chunk_size": size,
+                        "total_chunk_count": 1}},
+                timeout=20)
+        except requests.RequestException:
+            return jsonify({"ok": False,
+                            "error": "Could not reach TikTok."}), 502
+        init_data = _safe_json(init_resp)
+        init = init_data.get("data") or {}
+        publish_id = init.get("publish_id")
+        upload_url = init.get("upload_url")
+        if not publish_id or not upload_url:
+            return jsonify({"ok": False,
+                            "error": _tiktok_error(
+                                init_data, "Video init failed.")}), 502
+
+        # 3. PUT the whole video in one chunk to TikTok's upload URL.
+        try:
+            put_resp = requests.put(
+                upload_url,
+                data=video_bytes,
+                headers={"Content-Range": "bytes 0-%d/%d" % (size - 1, size),
+                         "Content-Type": "video/mp4"},
+                timeout=180)
+        except requests.RequestException:
+            return jsonify({"ok": False,
+                            "error": "Video upload to TikTok failed."}), 502
+        if put_resp.status_code not in (200, 201):
+            return jsonify({"ok": False,
+                            "error": "Video upload failed (HTTP %d)."
+                            % put_resp.status_code}), 502
+        return jsonify({"ok": True, "publish_id": publish_id})
 
     @app.route("/go/<product_id>")
     def go_page(product_id):

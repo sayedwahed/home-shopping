@@ -82,6 +82,9 @@ class RateLimiter:
 # Shared limiters (spec system 22: 30 requests/minute per IP-hash bucket).
 go_continue_limiter = RateLimiter(limit=30, window=60)
 admin_login_limiter = RateLimiter(limit=30, window=60)
+# TikTok draft upload (owner-only helper; the static form carries no
+# CSRF token): 10 requests per 10 minutes per IP-hash bucket.
+tiktok_draft_limiter = RateLimiter(limit=10, window=600)
 
 
 def rate_limit(limiter, key_func):
