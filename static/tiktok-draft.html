@@ -15,7 +15,7 @@
 </head>
 <body>
 <h1>TikTok Draft Upload (Sandbox)</h1>
-<p>Owner-only helper: exchanges a fresh TikTok authorization code and uploads one video as a <strong>private draft</strong> (SELF_ONLY) to the @shopping.house74 inbox. Nothing is stored on the server — the secret, code and token live only for this one request.</p>
+<p>Owner-only helper: exchanges a fresh TikTok authorization code and uploads one video as a <strong>draft</strong> to the @shopping.house74 inbox (you set the title and privacy in the TikTok app when you publish it). Nothing is stored on the server — the secret, code and token live only for this one request.</p>
 <p class="note"><strong>The authorization code expires in about 10 minutes.</strong> Authorize first, then submit this form immediately.</p>
 <form method="POST" enctype="multipart/form-data" action="/api/tiktok/draft">
   <label>Client key (Sandbox)
@@ -27,13 +27,10 @@
   <label>Authorization code
     <input type="text" name="code" required autocomplete="off">
   </label>
-  <label>Video title (optional)
-    <input type="text" name="title" maxlength="500" placeholder="Touch Sensor Switch - 73% OFF | Link in bio">
-  </label>
   <label>Video file (MP4)
     <input type="file" name="video" accept="video/mp4" required>
   </label>
-  <button type="submit">Upload as private draft</button>
+  <button type="submit">Upload as draft</button>
 </form>
 <p>The server answers with JSON: <code>{"ok": true, "publish_id": "..."}</code> on success, or <code>{"ok": false, "error": "..."}</code> on failure.</p>
 </body>

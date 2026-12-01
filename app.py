@@ -87,11 +87,15 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # TikTok Content Posting API (Upload mode) — used only by the
 # owner-only /api/tiktok/draft helper. The redirect URI is the one
 # registered in the TikTok developer app (Sandbox + Production).
+# NOTE: the inbox init endpoint (not /video/init/) is the Upload
+# flow: /video/init/ is Direct Post and needs the video.publish
+# scope, while the inbox endpoint needs video.upload. The inbox
+# init takes source_info only — no title, no privacy level; the
+# creator sets those in the TikTok app when publishing the draft.
 TIKTOK_TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
-TIKTOK_VIDEO_INIT_URL = (
-    "https://open.tiktokapis.com/v2/post/publish/video/init/")
+TIKTOK_INBOX_INIT_URL = (
+    "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/")
 TIKTOK_REDIRECT_URI = "https://home-shopping-opal.vercel.app/tiktok-callback"
-TIKTOK_DRAFT_TITLE = "Touch Sensor Switch - 73% OFF | Link in bio"
 TIKTOK_DRAFT_MAX_VIDEO_BYTES = 100 * 1024 * 1024
 
 # FAQ page (English, store is English-first). Every answer is true of
@@ -717,7 +721,8 @@ def create_app():
         The cloud browser cannot POST to TikTok's token endpoint, so
         this endpoint does the three server-side steps for it:
         1. exchange the authorization code for an access token,
-        2. init a FILE_UPLOAD video publish (SELF_ONLY draft),
+        2. init an inbox FILE_UPLOAD video publish (draft in the
+           creator's inbox; privacy is set in the TikTok app),
         3. PUT the video bytes to TikTok's upload URL.
 
         The caller (the store owner, via static/tiktok-draft.html)
@@ -733,7 +738,6 @@ def create_app():
         client_key = (request.form.get("client_key") or "").strip()
         client_secret = request.form.get("client_secret") or ""
         code = (request.form.get("code") or "").strip()
-        title = (request.form.get("title") or "").strip()[:500]
         video = request.files.get("video")
         if not client_key or not client_secret or not code or video is None:
             return jsonify({"ok": False,
@@ -746,8 +750,6 @@ def create_app():
             return jsonify({"ok": False,
                             "error": "Video file too large (max 100 MB)."}), 400
         size = len(video_bytes)
-        if not title:
-            title = TIKTOK_DRAFT_TITLE
 
         # 1. Exchange the authorization code for an access token.
         try:
@@ -768,21 +770,21 @@ def create_app():
             return jsonify({"ok": False,
                             "error": _tiktok_error(
                                 token_data, "Token exchange failed.")}), 502
+        scope_raw = token_data.get("scope") or ""
+        scopes = (scope_raw.split(",") if isinstance(scope_raw, str)
+                  else list(scope_raw))
+        if "video.upload" not in scopes:
+            return jsonify({"ok": False,
+                            "error": "Token is missing the video.upload "
+                            "scope."}), 502
 
-        # 2. Init a FILE_UPLOAD video publish (private draft).
+        # 2. Init an inbox FILE_UPLOAD video publish (draft).
         try:
             init_resp = requests.post(
-                TIKTOK_VIDEO_INIT_URL,
+                TIKTOK_INBOX_INIT_URL,
                 headers={"Authorization": "Bearer " + access_token,
                          "Content-Type": "application/json; charset=UTF-8"},
-                json={"post_info": {
-                    "title": title,
-                    "privacy_level": "SELF_ONLY",
-                    "disable_duet": False,
-                    "disable_comment": False,
-                    "disable_stitch": False,
-                    "video_cover_timestamp_ms": 1000},
-                    "source_info": {
+                json={"source_info": {
                         "source": "FILE_UPLOAD",
                         "video_size": size,
                         "chunk_size": size,
