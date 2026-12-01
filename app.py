@@ -803,6 +803,22 @@ def create_app():
                             "error": _tiktok_error(
                                 init_data, "Video init failed.")}), 502
 
+        # PythonAnywhere's free proxy refuses the US upload host
+        # (open-upload.tiktokapis.us) TikTok returns for US accounts, so
+        # rewrite it to the .com host the proxy allows. The signature
+        # (if any) lives in the path/query, which are left untouched.
+        try:
+            parsed = urlparse(upload_url)
+            host = parsed.netloc or ""
+            if host.endswith(".tiktokapis.us"):
+                new_host = host[:-len(".tiktokapis.us")] + ".tiktokapis.com"
+                upload_url = parsed._replace(netloc=new_host).geturl()
+                app.logger.info(
+                    "TikTok draft upload host rewritten: %s -> %s",
+                    host, new_host)
+        except Exception:
+            pass
+
         # 3. PUT the whole video in one chunk to TikTok's upload URL.
         try:
             put_resp = requests.put(
@@ -825,6 +841,15 @@ def create_app():
             return jsonify({"ok": False,
                             "error": "Video upload to TikTok failed."}), 502
         if put_resp.status_code not in (200, 201):
+            # Log the status + host (never the full URL) so a signature
+            # rejection (e.g. 401/403 after a host rewrite) is visible
+            # in the error log and distinguishable from a proxy failure.
+            try:
+                upload_host = urlparse(upload_url).netloc or "?"
+            except Exception:
+                upload_host = "?"
+            app.logger.error("TikTok draft PUT HTTP %d: host=%s",
+                             put_resp.status_code, upload_host)
             return jsonify({"ok": False,
                             "error": "Video upload failed (HTTP %d)."
                             % put_resp.status_code}), 502
