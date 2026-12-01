@@ -352,9 +352,13 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
     """Seed products from products.json.
 
     Idempotent: re-running updates the product fields but preserves the
-    existing clicks count and original created_at. Products that are in
-    the DB but no longer in products.json are left untouched (never
-    auto-deleted); only the owner edits products.json.
+    existing clicks count and original created_at. Products the owner
+    removed from products.json are pruned from the DB too — otherwise
+    a deleted duplicate keeps serving forever (the seed used to never
+    delete rows, so the live store kept serving the two duplicates
+    removed from the JSON). Pruning only runs when the JSON actually
+    loaded products: an empty or unreadable file never wipes the
+    catalog.
     Returns (inserted, updated) counts.
 
     `stamp` defaults to the current UTC time, so a product first inserted
@@ -447,6 +451,18 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                     {**values, "stamp": stamp},
                 )
                 updated += 1
+        # Prune rows the owner removed from products.json (see
+        # docstring). Only when the file loaded products — an empty
+        # list must never wipe the catalog.
+        products = data.get("products", [])
+        if products:
+            keep = {p["id"] for p in products}
+            for row in conn.execute("SELECT id FROM products").fetchall():
+                if row["id"] not in keep:
+                    conn.execute("DELETE FROM products WHERE id = ?",
+                                 (row["id"],))
+                    conn.execute("DELETE FROM clicks WHERE product_id = ?",
+                                 (row["id"],))
         set_setting(conn, "seed_source", "data/products.json", stamp)
         conn.commit()
     finally:

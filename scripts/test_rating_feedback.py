@@ -262,6 +262,58 @@ class TestCatalogData(unittest.TestCase):
                 "%s lost its affiliate link" % p["id"])
 
 
+class TestSeedPrune(unittest.TestCase):
+    """seed_from_json prunes products the owner removed from the JSON,
+    but an empty file never wipes the catalog."""
+
+    def _entry(self, product_id):
+        return {"id": product_id, "name_en": "Product %s" % product_id,
+                "name": "Product %s" % product_id,
+                "description_en": "x", "description": "x",
+                "category_en": "General", "category": "general",
+                "price_usd": 1.0, "old_price_usd": 2.0,
+                "image": "https://example.com/i.jpg",
+                "affiliate_link": "https://s.click.aliexpress.com/e/_x",
+                "aliexpress_item_id": product_id, "rating": 4.9,
+                "sales_note_en": None, "sales_note": None,
+                "discount_percent": 50}
+
+    def _write_json(self, tmp, products):
+        path = os.path.join(tmp, "products.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"products": products}, f)
+        return path
+
+    def _ids(self, db_path):
+        import db as store_db
+        conn = store_db.connect(db_path)
+        ids = {r["id"] for r in conn.execute("SELECT id FROM products")}
+        conn.close()
+        return ids
+
+    def test_removed_product_is_pruned(self):
+        import db as store_db
+        tmp = tempfile.mkdtemp(prefix="hs-prune-test-")
+        db_path = os.path.join(tmp, "store.db")
+        seed_path = self._write_json(
+            tmp, [self._entry("a"), self._entry("b")])
+        store_db.seed_from_json(seed_path, db_path)
+        self.assertEqual(self._ids(db_path), {"a", "b"})
+        seed_path = self._write_json(tmp, [self._entry("a")])
+        store_db.seed_from_json(seed_path, db_path)
+        self.assertEqual(self._ids(db_path), {"a"})
+
+    def test_empty_seed_never_wipes_catalog(self):
+        import db as store_db
+        tmp = tempfile.mkdtemp(prefix="hs-prune-test-")
+        db_path = os.path.join(tmp, "store.db")
+        seed_path = self._write_json(tmp, [self._entry("a")])
+        store_db.seed_from_json(seed_path, db_path)
+        empty_path = self._write_json(tmp, [])
+        store_db.seed_from_json(empty_path, db_path)
+        self.assertEqual(self._ids(db_path), {"a"})
+
+
 # ---------------------------------------------------------------------------
 # Worker: rendered pages in a subprocess with a fresh temp DB seeded from
 # the real products.json.
