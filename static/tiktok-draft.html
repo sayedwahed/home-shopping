@@ -30,6 +30,10 @@
   <label>Video file (MP4)
     <input type="file" name="video" accept="video/mp4" required>
   </label>
+  <label style="font-weight:400">
+    <input type="checkbox" name="init_only" value="1" style="display:inline;width:auto">
+    Init only — return the upload URL without uploading (the video is uploaded from another machine that can reach TikTok's US upload host)
+  </label>
   <button type="submit">Upload as draft</button>
 </form>
 <p>The server answers with JSON: <code>{"ok": true, "publish_id": "..."}</code> on success, or <code>{"ok": false, "error": "..."}</code> on failure.</p>

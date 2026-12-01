@@ -720,11 +720,16 @@ def create_app():
         """Server-side TikTok draft upload (owner-only helper).
 
         The cloud browser cannot POST to TikTok's token endpoint, so
-        this endpoint does the three server-side steps for it:
+        this endpoint does the server-side steps for it:
         1. exchange the authorization code for an access token,
         2. init an inbox FILE_UPLOAD video publish (draft in the
            creator's inbox; privacy is set in the TikTok app),
-        3. PUT the video bytes to TikTok's upload URL.
+        3. PUT the video bytes to TikTok's upload URL — unless the
+           form asks for init-only mode, in which case it returns
+           the upload URL + publish_id instead, so the video bytes
+           can be PUT from another machine (PythonAnywhere's free
+           proxy cannot reach TikTok's US upload host, and the
+           upload URL is host-bound to it).
 
         The caller (the store owner, via static/tiktok-draft.html)
         supplies the Sandbox client key/secret, a FRESH authorization
@@ -803,21 +808,18 @@ def create_app():
                             "error": _tiktok_error(
                                 init_data, "Video init failed.")}), 502
 
-        # PythonAnywhere's free proxy refuses the US upload host
-        # (open-upload.tiktokapis.us) TikTok returns for US accounts, so
-        # rewrite it to the .com host the proxy allows. The signature
-        # (if any) lives in the path/query, which are left untouched.
-        try:
-            parsed = urlparse(upload_url)
-            host = parsed.netloc or ""
-            if host.endswith(".tiktokapis.us"):
-                new_host = host[:-len(".tiktokapis.us")] + ".tiktokapis.com"
-                upload_url = parsed._replace(netloc=new_host).geturl()
-                app.logger.info(
-                    "TikTok draft upload host rewritten: %s -> %s",
-                    host, new_host)
-        except Exception:
-            pass
+        # Init-only mode: return the upload URL without PUTing the video.
+        # PythonAnywhere's free proxy cannot reach TikTok's US upload
+        # host (open-upload.tiktokapis.us), and the upload URL is
+        # host-bound (rewriting it to .com returns HTTP 404), so the
+        # video bytes are PUT from another machine that can reach the
+        # .us host. The upload URL is a one-time destination returned
+        # to the owner only; it is never logged or stored.
+        init_only = (request.form.get("init_only") or "").strip().lower() \
+            in ("1", "true", "yes", "on")
+        if init_only:
+            return jsonify({"ok": True, "publish_id": publish_id,
+                            "upload_url": upload_url})
 
         # 3. PUT the whole video in one chunk to TikTok's upload URL.
         try:

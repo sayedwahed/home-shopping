@@ -19,7 +19,7 @@
 <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/app-logo-512.png{% endblock %}">
 <meta property="og:url" content="{{ canonical_base }}{{ request.path }}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=9">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
@@ -120,6 +120,6 @@
 </nav>
 
 <script>window.HS_I18N = {{ js_i18n|tojson }};</script>
-<script src="{{ url_for('static', filename='js/store.js') }}?v=8"></script>
+<script src="{{ url_for('static', filename='js/store.js') }}?v=9"></script>
 </body>
 </html>
