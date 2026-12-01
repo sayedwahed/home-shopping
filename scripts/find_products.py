@@ -53,10 +53,11 @@ API_URL = "https://api-sg.aliexpress.com/sync"
 
 # --- Filters (tune these constants to change what qualifies) ---------------
 MIN_RATING = 4.5          # 5-star scale
-MIN_ORDERS = 100          # minimum sales volume (orders)
-MIN_COMMISSION_RATE = 0.03  # 3% — AliExpress reports this as 0.03 or "3%"
-# NOTE (Sayed, 2026-11-29): 3% is a TEMPORARY week-1 setting to reach
-# 50 products/day; the floor goes back to 5% on 2026-12-06.
+MIN_ORDERS = 1000         # minimum sales volume (orders)
+MIN_COMMISSION_RATE = 0.05  # 5% — AliExpress reports this as 0.05 or "5%"
+# NOTE (Sayed, 2026-12-01): balanced filter — commission >= 5% and
+# orders >= 1000, so only proven best-sellers with strong commission
+# are added. (Was 3% / 100 orders for week 1 to fill the store.)
 MIN_DISCOUNT = 0.20       # 20% off the original price
 MAX_PER_RUN = 50          # default cap of products added per --add run
 SLEEP_BETWEEN_CALLS = 0.6  # seconds, to respect API rate limits
@@ -65,8 +66,7 @@ SLEEP_BETWEEN_CALLS = 0.6  # seconds, to respect API rate limits
 # Broad coverage across the store's categories: electronics, home,
 # kitchen, phone accessories, fashion, fitness, beauty, car, toys,
 # sports, baby, pet, office, garden. Filters are NOT loosened here —
-# rating >= 4.5, orders >= 100, commission >= 3% (temporary week-1
-# setting, back to 5% on 2026-12-06), discount >= 20%.
+# rating >= 4.5, orders >= 1000, commission >= 5%, discount >= 20%.
 # First live run (2026-11-29): 10 keywords x 2 pages yielded only 4
 # qualifying products, so coverage was expanded ~4x instead.
 KEYWORDS = [
