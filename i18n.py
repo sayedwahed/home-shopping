@@ -720,6 +720,26 @@ STRINGS = {
         "es": "El envío de correo aún no está configurado en esta tienda, por lo que no se envió ningún correo de confirmación. Tu dirección quedó guardada como pendiente; se confirmará cuando se active el envío de correo.",
         "ar": "إرسال البريد غير مُعدّ في هذا المتجر بعد، لذا لم يُرسَل بريد تأكيد. تم حفظ عنوانك كمعلّق — وسيتم تأكيده فور تفعيل إرسال البريد.",
     },
+    # Free email capture (2026-12-02, last benchmark item): no SMTP, so
+    # the address is saved confirmed straight away (capture-only).
+    "sub_captured": {
+        "en": "Thanks — you're on the list. You'll be first to hear about the best deals.",
+        "fr": "Merci — vous êtes sur la liste. Vous serez le premier informé des meilleures offres.",
+        "es": "Gracias — ya estás en la lista. Serás el primero en enterarte de las mejores ofertas.",
+        "ar": "شكراً — تمت إضافتك إلى القائمة. ستكون أول من يعرف عن أفضل العروض.",
+    },
+    "sub_form_title": {
+        "en": "Get the best deals in your inbox",
+        "fr": "Recevez les meilleures offres par e-mail",
+        "es": "Recibe las mejores ofertas en tu correo",
+        "ar": "احصل على أفضل العروض في بريدك",
+    },
+    "sub_form_sub": {
+        "en": "One short email when a great deal lands — no spam, unsubscribe anytime.",
+        "fr": "Un court e-mail quand une belle offre arrive — pas de spam, désinscription à tout moment.",
+        "es": "Un correo corto cuando llegue una gran oferta — sin spam, cancela cuando quieras.",
+        "ar": "رسالة قصيرة عند وصول عرض رائع — بلا إزعاج، ويمكنك إلغاء الاشتراك في أي وقت.",
+    },
     "confirm_ok_title": {
         "en": "Subscription confirmed",
         "fr": "Abonnement confirmé",

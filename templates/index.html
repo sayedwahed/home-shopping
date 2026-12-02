@@ -210,6 +210,8 @@
   </div>
   <p class="sec-sub"><a href="{{ url_for('about_page') }}">{{ t('how_pick_more') }}</a></p>
 
+  {% include "_subscribe_form.html" %}
+
   <section id="recentlyViewed" hidden>
     <h2 class="sec-title">{{ t('recently_viewed') }}</h2>
     <main class="grid" id="recentGrid"></main>

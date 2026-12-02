@@ -53,6 +53,7 @@
   <h1 class="sec-title">{{ t('deals_title') }}</h1>
   {% if products %}
   <p class="sec-sub">{{ t('deals_sub')|format(total) }}</p>
+  {% include "_subscribe_form.html" %}
   <main class="grid">
     {% for p in products %}
     {{ product_card(p, new_ids, best_seller_id) }}

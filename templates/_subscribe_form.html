@@ -1,0 +1,15 @@
+{# Free email capture (2026-12-02, last benchmark item): posts to
+   /subscribe, which saves the address in the store DB in capture
+   mode (no SMTP, no mail is sent). Uses the theme CSS variables so
+   dark mode keeps working. #}
+<div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:16px 0">
+  <h2 class="sec-title" style="margin-top:0">{{ t('sub_form_title') }}</h2>
+  <p class="sec-sub">{{ t('sub_form_sub') }}</p>
+  <form action="{{ url_for('subscribe_post') }}" method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input name="email" type="email" required maxlength="254"
+           aria-label="{{ t('email_label') }}" placeholder="you@example.com"
+           style="flex:1;min-width:220px;padding:9px;border:1px solid #ccc;border-radius:4px">
+    <button class="btn red" type="submit">{{ t('subscribe_btn') }}</button>
+  </form>
+</div>

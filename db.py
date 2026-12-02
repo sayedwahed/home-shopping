@@ -675,6 +675,35 @@ def upsert_pending_subscriber(conn, email, token_hash, token_expires_at, stamp):
     return get_subscriber_by_email(conn, email)
 
 
+def add_direct_subscriber(conn, email, stamp):
+    """FREE capture mode (no SMTP): save an address as confirmed.
+
+    No confirmation mail can be sent without SMTP, so the address is
+    stored confirmed=1 straight away with no token (token_hash NULL).
+    An existing pending/unsubscribed row for the same email is
+    re-confirmed instead of duplicated. Returns ("confirmed", row)
+    or ("already", row) when the address is already confirmed.
+    """
+    row = get_subscriber_by_email(conn, email)
+    if row is not None and row["confirmed"]:
+        return "already", row
+    if row is None:
+        conn.execute(
+            "INSERT INTO subscribers (email, confirmed, token_hash, "
+            "token_expires_at, created_at, confirmed_at) "
+            "VALUES (?, 1, NULL, NULL, ?, ?)",
+            (email, stamp, stamp),
+        )
+    else:
+        conn.execute(
+            "UPDATE subscribers SET confirmed = 1, confirmed_at = ?, "
+            "unsubscribed_at = NULL, token_hash = NULL WHERE email = ?",
+            (stamp, email),
+        )
+    conn.commit()
+    return "confirmed", get_subscriber_by_email(conn, email)
+
+
 def confirm_subscriber(conn, token_hash, stamp):
     """Confirm a pending subscriber by token hash. Returns True on success.
 

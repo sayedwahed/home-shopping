@@ -1122,8 +1122,19 @@ def create_app():
                 "subscribe.html",
                 message=i18n_mod.t(g.lang, "sub_already"),
                 base_url=_base_url())
-        token, token_hash, expires = mail_mod.make_confirm_token()
         stamp = datetime.now(timezone.utc).isoformat()
+        if not mail_mod.smtp_configured():
+            # FREE capture mode: no SMTP is configured, so no
+            # confirmation mail can be sent. Save the address as a
+            # confirmed subscriber directly. This is capture-only —
+            # sending newsletters still needs an SMTP/provider choice
+            # — and the success message says exactly that.
+            store_db.add_direct_subscriber(g.db, email, stamp)
+            return render_template(
+                "subscribe.html",
+                message=i18n_mod.t(g.lang, "sub_captured"),
+                base_url=_base_url())
+        token, token_hash, expires = mail_mod.make_confirm_token()
         store_db.upsert_pending_subscriber(g.db, email, token_hash, expires, stamp)
         confirm_url = _base_url() + url_for("confirm_subscription", token=token)
         unsub_url = _base_url() + url_for("unsubscribe", token=token)
