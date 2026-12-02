@@ -41,6 +41,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -799,7 +800,35 @@ def main():
     print("Added %d product(s) to data/products.json (total now %d). "
           "Run `python seed.py` to load them into the database."
           % (len(added), len(store_data["products"])))
+    # IndexNow: tell Bing/DuckDuckGo/Yahoo about the new pages right
+    # away (free, instant indexing). Best-effort only — a submission
+    # failure must never fail the finder run; the daily catch-up
+    # (scripts/indexnow_submit.py --sitemap) covers anything missed.
+    _notify_indexnow([p["id"] for p in added])
     return 0
+
+
+def _notify_indexnow(product_ids):
+    """Best-effort IndexNow submission for newly added products.
+
+    Runs scripts/indexnow_submit.py --urls ... in a subprocess with
+    a short timeout. Any failure (missing script, no network, API
+    error) is logged and swallowed — the finder must never fail
+    because a search engine could not be notified.
+    """
+    if not product_ids:
+        return
+    try:
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "indexnow_submit.py")
+        urls = ["https://home-shopping-opal.vercel.app/product/%s" % pid
+                for pid in product_ids]
+        proc = subprocess.run(
+            [sys.executable, script, "--urls"] + urls,
+            capture_output=True, text=True, timeout=60)
+        print("IndexNow: %s" % (proc.stdout.strip() or proc.stderr.strip()))
+    except Exception as exc:  # noqa: BLE001 - notification is best-effort
+        print("IndexNow: skipped (%s)" % exc)
 
 
 if __name__ == "__main__":

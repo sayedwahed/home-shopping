@@ -799,6 +799,21 @@ def create_app():
             mimetype="text/plain",
         )
 
+    @app.route("/05471208ef0cb88a9f51039d90a5d292.txt")
+    def indexnow_key_file():
+        """IndexNow key file (Bing/DuckDuckGo/Yahoo instant indexing).
+
+        IndexNow requires this exact file (name + content) at the
+        site root to prove ownership of the host before it accepts
+        URL submissions (see scripts/indexnow_submit.py). The key is
+        a public verification token, not a secret — same as the
+        TikTok verification file above.
+        """
+        return app.response_class(
+            "05471208ef0cb88a9f51039d90a5d292",
+            mimetype="text/plain",
+        )
+
     @app.route("/api/tiktok/draft", methods=["POST"])
     @security.rate_limit(security.tiktok_draft_limiter,
                          lambda: geo.ip_hash(geo.client_ip(request)))
