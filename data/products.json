@@ -2562,6 +2562,28 @@
       "sales_note": null,
       "discount_percent": 51,
       "feedback_rate": 94.3
+    },
+    {
+      "id": "7-in-1-multifunctional-pen-touch-screen-stylus-capacitive-pe",
+      "created_at": "2026-12-02T04:18:44.430865+00:00",
+      "sales": 7985,
+      "commission_rate": 0.07,
+      "name_en": "7 in 1 Multifunctional Pen Touch Screen Stylus Capacitive Pen with Screwdriver Ruler Levelgauge Refillable Ballpoint Pencil Tool",
+      "name": "7 in 1 Multifunctional Pen Touch Screen Stylus Capacitive Pen with Screwdriver Ruler Levelgauge Refillable Ballpoint Pencil Tool",
+      "description_en": "7 in 1 Multifunctional Pen Touch Screen Stylus Capacitive Pen with Screwdriver Ruler Levelgauge Refillable Ballpoint Pencil Tool",
+      "description": "7 in 1 Multifunctional Pen Touch Screen Stylus Capacitive Pen with Screwdriver Ruler Levelgauge Refillable Ballpoint Pencil Tool",
+      "category_en": "Office",
+      "category": "office",
+      "price_usd": 2.08,
+      "old_price_usd": 4.33,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sc2f36a2f875b499c800d3c3db629e7daH.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c39whk7x",
+      "aliexpress_item_id": "1005012519595082",
+      "rating": null,
+      "feedback_rate": 98.0,
+      "sales_note_en": "Over 7,985 sold",
+      "sales_note": null,
+      "discount_percent": 51
     }
   ],
   "store": "Home Shopping",
