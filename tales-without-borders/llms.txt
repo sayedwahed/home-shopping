@@ -1,0 +1,30 @@
+# Tales Without Borders
+
+> A faceless YouTube channel sharing inspiring true stories, folktales and bedtime stories from around the world — in English, with Arabic summaries — plus long sleep and relaxation sound videos (rain, fireplace, waterfall, ocean waves). New videos every day.
+
+- Channel: https://www.youtube.com/@TalesWithoutBordertv
+- Site: https://sayedwahed.github.io/home-shopping/tales-without-borders/
+- Store: https://home-shopping-opal.vercel.app/
+
+## Videos
+
+- [She Saved 2,500 Children — Hidden in Suitcases and Toolboxes](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/irena-sendler.html) (True story; watch: https://youtube.com/shorts/FwlIx5pWTC0)
+- [He Planted One Tree Every Day for 40 Years](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/jadav-payeng-forest.html) (True story; watch: https://youtube.com/shorts/SiiUvDAUSoc)
+- [The Man Who Planted a Forest — One Tree a Day for 40 Years | Jadav Payeng](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/jadav-payeng-full-story.html) (True story; watch: https://youtu.be/JdfRgQXd5LA)
+- [He Built a Windmill From Scrap — And Lit Up His Whole Village 💡](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/william-kamkwamba-windmill.html) (True story; watch: https://youtube.com/shorts/W-nKdmZbgUs)
+- [She Drove Stagecoaches for 40 Years — No One Knew Her Secret 🤠](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/charley-parkhurst.html) (True story; watch: https://youtube.com/shorts/5q9OKH1b210)
+- [Why This Elephant Broke Her Own Tusk to Save Her Calf 🐘](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/elephant-broke-her-tusk.html) (True story; watch: https://youtube.com/shorts/p5DzSEcbZk0)
+- [The Elephants Who Came to Say Goodbye | Lawrence Anthony's Full Story](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/lawrence-anthony.html) (True story; watch: https://youtu.be/Y0pp-lFB3oY)
+- [A Landmine Took Her Foot — 10 Years Later, She Walked Again 🐘](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/motola.html) (True story; watch: https://www.youtube.com/shorts/W2Oe3n0R0t4)
+- [An Elephant Sensed the Tsunami First — And Saved an 8-Year-Old Girl 🌊](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/ning-nong-tsunami.html) (True story; watch: https://www.youtube.com/shorts/VJerjdwdAbY)
+- [They Bent Steel Bars to Reach Each Other — After 22 Years Apart 🐘](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/shirley-and-jenny.html) (True story; watch: https://www.youtube.com/shorts/HsjhC8x4gIs)
+- [1 Hour of Crackling Fireplace Sounds for Sleeping | Cozy Fire Sounds to Fall Asleep – No Ads](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/crackling-fireplace.html) (Sleep & relaxation; watch: https://youtu.be/25vuf9LWZY0)
+- [3 Hours of Gentle Night Rain | Rain Sounds for Sleeping – Dark Screen to Beat Insomnia – No Ads](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/gentle-night-rain.html) (Sleep & relaxation; watch: https://youtu.be/8WsnrSiOyfQ)
+- [3 Hours of Heavy Rain & Thunder Sounds for Sleeping – Black Screen | No Ads](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/heavy-rain-thunder-sounds.html) (Sleep & relaxation; watch: https://youtu.be/pDFQB_3pIeQ)
+- [She Walked 100 KM to Find Her Mother — MeBai the Elephant | Full Story 🐘](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/mebai-elephant-100km.html) (True story; watch: https://youtu.be/b-BTm4r-uHw)
+- [1 Hour of Ocean Waves Sounds for Sleeping | Gentle Sea Sounds to Fall Asleep – No Ads](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/ocean-waves-sounds-for-sleep.html) (Sleep & relaxation; watch: https://youtu.be/Ps4draePolY)
+- [1 Hour of Relaxing Waterfall Sounds for Sleep | Fall Asleep & Stay Sleeping – No Ads](https://sayedwahed.github.io/home-shopping/tales-without-borders/videos/relaxing-waterfall-sounds.html) (Sleep & relaxation; watch: https://youtu.be/13D4mueR1Ww)
+
+## About
+
+Tales Without Borders tells real, verified true stories — people who overcame impossible odds, animals who showed extraordinary loyalty, and moments that changed history. Every story is checked against reliable sources before it is told.

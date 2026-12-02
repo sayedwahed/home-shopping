@@ -47,6 +47,7 @@ VIDEOS = [
         "title": "3 Hours of Gentle Night Rain | Rain Sounds for Sleeping \u2013 Dark Screen to Beat Insomnia \u2013 No Ads",
         "url": "https://youtu.be/8WsnrSiOyfQ",
         "date": "2026-12-01",
+        "duration": "PT3H",
         "desc_en": (
             "Fall asleep fast to the gentle sound of night rain on a dark screen. "
             "The steady rhythm of the rain masks background noise and helps you drift into deep, "
@@ -74,6 +75,7 @@ VIDEOS = [
         "title": "1 Hour of Crackling Fireplace Sounds for Sleeping | Cozy Fire Sounds to Fall Asleep \u2013 No Ads",
         "url": "https://youtu.be/25vuf9LWZY0",
         "date": "2026-12-01",
+        "duration": "PT1H",
         "desc_en": (
             "Fall asleep to the warm crackling of a real fireplace. The soft pops and crackles of "
             "burning logs create a cozy atmosphere perfect for deep sleep and relaxation.\n\n"
@@ -329,6 +331,46 @@ VIDEOS = [
             "\u0628\u064a\u0646 \u0627\u0644\u0625\u0646\u0633\u0627\u0646 \u0648\u0627\u0644\u062d\u064a\u0648\u0627\u0646."
         ),
     },
+    {
+        "slug": "relaxing-waterfall-sounds",
+        "kind": "relaxation",
+        "title": "1 Hour of Relaxing Waterfall Sounds for Sleep | Fall Asleep & Stay Sleeping – No Ads",
+        "url": "https://youtu.be/13D4mueR1Ww",
+        "date": "2026-12-02",
+        "duration": "PT1H",
+        "desc_en": "Fall asleep fast to the powerful sound of a waterfall in a green forest. The steady rush of water is nature's white noise — it masks background noise and helps you drift into deep, restful sleep.\n\nPerfect for: sleeping, relaxation, studying, reading, meditation.\n\nNo music, no voice, no ads — just pure nature sounds.\n\nMore relaxing sounds on this channel:\nGentle Night Rain (3 hours): https://youtu.be/8WsnrSiOyfQ\nCrackling Fireplace (1 hour): https://youtu.be/25vuf9LWZY0",
+        "desc_ar": "أصوات شلال مريحة لمدة ساعة لمساعدتك على النوم العميق — بدون موسيقى، بدون صوت، بدون إعلانات. مثالية للنوم، والاسترخاء، والدراسة، والتأمل. ضع هاتفك جانبًا، وأغمض عينيك، ودع صوت الشلال يهدّئك حتى تنام. 🌊😴",
+    },
+    {
+        "slug": "ocean-waves-sounds-for-sleep",
+        "kind": "relaxation",
+        "title": "1 Hour of Ocean Waves Sounds for Sleeping | Gentle Sea Sounds to Fall Asleep – No Ads",
+        "url": "https://youtu.be/Ps4draePolY",
+        "date": "2026-12-02",
+        "duration": "PT1H",
+        "desc_en": "Fall asleep to gentle ocean waves rolling onto the shore. The slow, steady rhythm of the sea calms your mind and carries you into deep sleep.\n\nPerfect for: sleeping, relaxation, studying, reading, meditation.\n\nNo music, no voice, no ads — just pure nature sounds.\n\nMore relaxing sounds on this channel:\nGentle Night Rain (3 hours): https://youtu.be/8WsnrSiOyfQ\nCrackling Fireplace (1 hour): https://youtu.be/25vuf9LWZY0",
+        "desc_ar": "أصوات أمواج المحيط الهادئة لمدة ساعة لمساعدتك على النوم العميق — بدون موسيقى، بدون صوت، بدون إعلانات. مثالي للنوم، والاسترخاء، والدراسة، والتأمل. ضع هاتفك جانبًا، وأغمض عينيك، ودع صوت الأمواج يهدّئك حتى تنام. 🌊😴",
+    },
+    {
+        "slug": "heavy-rain-thunder-sounds",
+        "kind": "relaxation",
+        "title": "3 Hours of Heavy Rain & Thunder Sounds for Sleeping – Black Screen | No Ads",
+        "url": "https://youtu.be/pDFQB_3pIeQ",
+        "date": "2026-12-02",
+        "duration": "PT3H",
+        "desc_en": "Fall asleep fast to heavy rain and distant thunder on a dark night. The steady downpour masks every background noise and helps you sleep deeply through the night.\n\nPerfect for: sleeping, relaxation, studying, reading, meditation.\n\nNo music, no voice, no ads — just pure nature sounds.\n\nMore relaxing sounds on this channel:\nGentle Night Rain (3 hours): https://youtu.be/8WsnrSiOyfQ\nCrackling Fireplace (1 hour): https://youtu.be/25vuf9LWZY0",
+        "desc_ar": "أصوات مطر هادئ لمدة 3 ساعات لمساعدتك على النوم العميق — بدون موسيقى، بدون صوت، بدون إعلانات، وشاشة داكنة. مثالي للنوم، والاسترخاء، والدراسة، والتأمل. ضع هاتفك جانبًا، وأغمض عينيك، ودع صوت المطر يهدّئك حتى تنام. 🌧️😴",
+    },
+    {
+        "slug": "mebai-elephant-100km",
+        "kind": "story",
+        "title": "She Walked 100 KM to Find Her Mother — MeBai the Elephant | Full Story 🐘",
+        "url": "https://youtu.be/b-BTm4r-uHw",
+        "date": "2026-12-02",
+        "duration": "PT3M45S",
+        "desc_en": "She was three years old when they took her mother away. Three years later, she walked a hundred kilometres through the jungle to find her again. This is the true story of MeBai — the elephant who never forgot her mother. 🐘\n\nMeBai was a baby Asian elephant in Thailand. For the first three and a half years of her life, she never left her mother's side — her mother, Mae Yui, taught her everything. In the wild, a baby elephant stays with its mother for more than ten years. MeBai got three.\n\nThen she was sold to the tourist trade. First she was put to work in an elephant show — painting, dancing, doing tricks. Then she was sent to a camp where tourists paid to ride on her back. She was still just a baby, and far too small for the work. She began to lose weight fast, until she could not carry the tourists any longer — and that is when her life was saved.\n\nShe was sent to the Elephant Nature Park in Chiang Mai, to a programme called Pamper a Pachyderm, where rescued elephants are given rest, food, and care. When she arrived she was weak and nervous, afraid of people. The keepers nursed her back to health — and then the woman who ran the park, Lek Chailert, asked a question no one had asked before: where was MeBai's mother?\n\nLek found her. Mae Yui was still alive, working at another tourist camp more than a hundred kilometres away. Lek asked the owner to let the two elephants meet — and he agreed to retire Mae Yui so they could be together again. So the park's volunteers walked MeBai there, on foot, all the way: four days, a hundred kilometres, carrying food and leading her to water. On the last day, MeBai found her mother's dung on the path — and she stopped, and stood there for a long time. She knew. Her mother was close.\n\nThen, at last, they were face to face. The two elephants did not rush together. They stood still — in silence — for half an hour. And then they began to talk, wrapping their trunks around each other, as if they had three and a half years of catching up to do. Lek wrote that MeBai became like a little baby again: she follows her mother everywhere, and at night she sleeps safely — because her mother stands over her. The park's plan is to rehabilitate them both, so that one day mother and daughter can return to the wild, free, together.\n\nChapters:\n00:00 A baby taken from her mother\n00:33 Three years of work\n01:10 Rescue at Elephant Nature Park\n01:39 The search for her mother\n01:58 The hundred-kilometre walk\n02:32 The reunion\n03:13 Together again",
+        "desc_ar": "كانت مي باي فيلة آسيوية صغيرة في تايلاند، أخذوها من أمها ماي يوي وهي في الثالثة من عمرها وباعوها للعمل في السياحة — أولًا في عروض للفيلة، ثم في مخيم يركب فيه السياح على ظهرها. كانت صغيرة وضعيفة على هذا العمل، فبدأ وزنها ينقص بسرعة حتى لم تعد تستطيع حمل السياح — وهنا أنقذت حياتها. أرسلوها إلى محمية \"إليفانت نيتشر بارك\" في تشيانج ماي، حيث اعتنى بها الحراس حتى استعادت صحتها. ثم بحثت مؤسِّسة المحمية، ليك تشايليرت، عن أمها — ووجدتها تعمل في مخيم آخر على بُعد أكثر من مئة كيلومتر. وافق صاحب المخيم على تقاعد الأم، فسار المتطوعون بمي باي إليها سيرًا على الأقدام: أربعة أيام ومئة كيلومتر. وعندما التقتا أخيرًا، وقفتا صامتتين نصف ساعة، ثم تعانقتا بخرطوميهما وكأنهما تعوّضان ثلاث سنوات ونصف من الفراق. واليوم تعيشان معًا في المحمية، والخطة أن تعودا إلى البرية حرّتين معًا.",
+    },
 ]
 
 
@@ -407,7 +449,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <style>
 body{{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0f0f0f;color:#f1f1f1}}
 header{{background:#1a1a2e;padding:28px 20px;text-align:center}}
-header h1{{margin:0 0 8px;font-size:28px}}
+header .site-title{{margin:0 0 8px;font-size:28px;font-weight:bold}}
 header p{{margin:0;color:#c9c9d6;max-width:640px;margin-left:auto;margin-right:auto;line-height:1.5}}
 main{{max-width:720px;margin:0 auto;padding:20px}}
 a{{color:#8ab4ff}}
@@ -425,12 +467,12 @@ nav a{{margin:0 10px}}
 </head>
 <body>
 <header>
-<h1><a href="{site_url}/" style="color:#f1f1f1;text-decoration:none">🌍 Tales Without Borders</a></h1>
+<div class="site-title"><a href="{site_url}/" style="color:#f1f1f1;text-decoration:none">🌍 Tales Without Borders</a></div>
 <p>Inspiring true stories, folktales and bedtime stories from around the world — told without a face, in English, for everyone.</p>
 </header>
 <main>
 <h1>{title_esc}</h1>
-<div class="video"><iframe src="{embed_url}" title="{title_esc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+<div class="video"><iframe loading="lazy" src="{embed_url}" title="{title_esc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
 <div class="card">
 {desc_en_html}
 </div>
@@ -441,6 +483,7 @@ nav a{{margin:0 10px}}
 <a href="{channel_url}">YouTube channel</a>
 <a href="{store_url}">🛍️ Home Shopping deals</a>
 </nav>
+{related_block}
 </main>
 <footer>Tales Without Borders · <a href="{channel_url}">https://www.youtube.com/@TalesWithoutBordertv</a></footer>
 </body>
@@ -448,12 +491,15 @@ nav a{{margin:0 10px}}
 """
 
 
-def build_page(v):
+def build_page(v, all_videos=None):
     vid = video_id(v["url"])
     page_url = f"{SITE_URL}/videos/{v['slug']}.html"
     embed_url = f"https://www.youtube.com/embed/{vid}"
     thumb_url = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-    meta_desc = v["desc_en"].split("\n\n")[0][:155]
+    first_para = v["desc_en"].split("\n\n")[0]
+    meta_desc = first_para[:155]
+    if len(first_para) > 155:  # cut at a word boundary, not mid-word
+        meta_desc = meta_desc.rsplit(" ", 1)[0]
     ld = {
         "@context": "https://schema.org",
         "@type": "VideoObject",
@@ -464,12 +510,14 @@ def build_page(v):
         "contentUrl": v["url"],
         "inLanguage": "en",
         "isPartOf": {"@type": "WebSite", "name": "Tales Without Borders",
-                     "url": CHANNEL_URL},
+                     "url": SITE_URL},
         "author": {"@type": "Organization", "name": "Tales Without Borders",
                    "url": CHANNEL_URL},
     }
     if v.get("date"):
         ld["uploadDate"] = v["date"]
+    if v.get("duration"):
+        ld["duration"] = v["duration"]
     ar_block = ""
     if v.get("desc_ar"):
         ar_block = (
@@ -477,6 +525,23 @@ def build_page(v):
             + paragraphs(v["desc_ar"])
             + "\n</div>"
         )
+    # Related videos: up to 3 others of the same kind, newest first —
+    # internal links so no video page is a dead end.
+    related_block = ""
+    if all_videos:
+        rel = [o for o in all_videos
+               if o["slug"] != v["slug"] and o["kind"] == v["kind"]]
+        rel.sort(key=lambda o: (o.get("date") or "", o["slug"]), reverse=True)
+        rel = rel[:3]
+        if rel:
+            links = "\n".join(
+                f'<li><a href="{SITE_URL}/videos/{o["slug"]}.html">'
+                f"{esc(o['title'])}</a></li>" for o in rel
+            )
+            related_block = (
+                '<div class="card">\n<h2>More from Tales Without Borders</h2>\n'
+                "<ul>\n" + links + "\n</ul>\n</div>"
+            )
     return PAGE_TEMPLATE.format(
         title_esc=esc(v["title"]),
         meta_desc_esc=esc(meta_desc),
@@ -490,6 +555,7 @@ def build_page(v):
         store_url=STORE_URL,
         desc_en_html=paragraphs(v["desc_en"]),
         ar_block=ar_block,
+        related_block=related_block,
     )
 
 
@@ -566,6 +632,39 @@ def parse_nature_folders():
 # ---------------------------------------------------------------------------
 # Sitemap + index.html
 # ---------------------------------------------------------------------------
+def build_llms(videos):
+    """llms.txt: plain-text index of the channel for AI search engines
+    (ChatGPT / Perplexity / Claude). Not required by Google; harmless there."""
+    lines = [
+        "# Tales Without Borders",
+        "",
+        "> A faceless YouTube channel sharing inspiring true stories, folktales "
+        "and bedtime stories from around the world — in English, with Arabic "
+        "summaries — plus long sleep and relaxation sound videos (rain, "
+        "fireplace, waterfall, ocean waves). New videos every day.",
+        "",
+        f"- Channel: {CHANNEL_URL}",
+        f"- Site: {SITE_URL}/",
+        f"- Store: {STORE_URL}",
+        "",
+        "## Videos",
+        "",
+    ]
+    for v in videos:
+        kind = "Sleep & relaxation" if v["kind"] == "relaxation" else "True story"
+        lines.append(
+            f"- [{v['title']}]({SITE_URL}/videos/{v['slug']}.html) "
+            f"({kind}; watch: {v['url']})"
+        )
+    lines += ["", "## About",
+              "",
+              "Tales Without Borders tells real, verified true stories — "
+              "people who overcame impossible odds, animals who showed "
+              "extraordinary loyalty, and moments that changed history. "
+              "Every story is checked against reliable sources before it is told."]
+    return "\n".join(lines) + "\n"
+
+
 def build_sitemap(videos):
     today = date.today().isoformat()
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -626,17 +725,21 @@ def update_index(videos):
     # Regenerate the ItemList JSON-LD with every known video.
     items = []
     for i, v in enumerate(videos, 1):
-        items.append({
+        item = {
             "@type": "VideoObject",
             "position": i,
             "name": v["title"],
             "description": v["desc_en"].split("\n\n")[0][:200],
+            "thumbnailUrl": f"https://i.ytimg.com/vi/{video_id(v['url'])}/hqdefault.jpg",
             "uploadDate": v.get("date") or "2026-11-27",
             "inLanguage": "en",
             "contentUrl": v["url"],
             "isPartOf": {"@type": "WebSite", "name": "Tales Without Borders",
                          "url": CHANNEL_URL},
-        })
+        }
+        if v.get("duration"):
+            item["duration"] = v["duration"]
+        items.append(item)
     itemlist = {
         "@context": "https://schema.org",
         "@type": "ItemList",
@@ -700,7 +803,7 @@ def main():
     created, updated = [], []
     for v in videos:
         out_path = os.path.join(videos_dir, v["slug"] + ".html")
-        content = build_page(v)
+        content = build_page(v, videos)
         existed = os.path.exists(out_path)
         old = open(out_path, encoding="utf-8").read() if existed else None
         if args.dry_run:
@@ -715,6 +818,8 @@ def main():
     if not args.dry_run:
         open(os.path.join(SITE_DIR, "sitemap.xml"), "w",
              encoding="utf-8").write(build_sitemap(videos))
+        open(os.path.join(SITE_DIR, "llms.txt"), "w",
+             encoding="utf-8").write(build_llms(videos))
         update_index(videos)
 
     print(f"videos: {len(videos)} "
