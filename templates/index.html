@@ -53,6 +53,10 @@
   <div class="value-strip">
     <span>{{ t('value_prop_buyer') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_discounts') }}</span><span class="value-sep" aria-hidden="true">·</span><span>{{ t('value_prop_daily') }}</span>
   </div>
+  {# Benchmark 2026-12-02 freshness proof (Krazy Coupon Lady /
+     Slickdeals "new today" format): both counts are real created_at
+     dates from the route — never invented. #}
+  <p class="sec-sub" style="text-align:center;margin-top:10px">{% if new_today %}🔥 {{ t('fresh_today')|format(new_today) }} · {% endif %}{{ t('fresh_week')|format(new_week) }} · {{ t('prices_checked_daily') }}</p>
   {# Reference-design "Shop by Category": round photo circles for the
      top categories (real product photos, real counts — never
      invented categories). Horizontally scrollable on phones. #}
@@ -86,6 +90,7 @@
       <option value="featured" {{ 'selected' if sort == 'featured' else '' }}>{{ t('sort_featured') }}</option>
       <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>{{ t('sort_newest') }}</option>
       <option value="discount" {{ 'selected' if sort == 'discount' else '' }}>{{ t('sort_discount') }}</option>
+      <option value="popular" {{ 'selected' if sort == 'popular' else '' }}>{{ t('sort_popular') }}</option>
       <option value="price-asc" {{ 'selected' if sort == 'price-asc' else '' }}>{{ t('sort_price_asc') }}</option>
       <option value="price-desc" {{ 'selected' if sort == 'price-desc' else '' }}>{{ t('sort_price_desc') }}</option>
     </select>
@@ -190,6 +195,20 @@
   </main>
   {% endif %}
   {% endif %}
+
+  {# Benchmark 2026-12-02 "How we pick every deal" (Slickdeals
+     editorial verification / Brad's Deals hand-picked format): the
+     four checks ARE the finder's BALANCED filter, stated plainly.
+     Uses the theme CSS variables so dark mode keeps working. #}
+  <h2 class="sec-title">{{ t('how_pick_title') }}</h2>
+  <p class="sec-sub">{{ t('how_pick_sub') }}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 6px">
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px"><b>★</b> {{ t('how_pick_rating') }}</div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px"><b>🛒</b> {{ t('how_pick_orders') }}</div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px"><b>%</b> {{ t('how_pick_discount') }}</div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px"><b>🔄</b> {{ t('how_pick_fresh') }}</div>
+  </div>
+  <p class="sec-sub"><a href="{{ url_for('about_page') }}">{{ t('how_pick_more') }}</a></p>
 
   <section id="recentlyViewed" hidden>
     <h2 class="sec-title">{{ t('recently_viewed') }}</h2>

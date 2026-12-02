@@ -302,6 +302,12 @@ STRINGS = {
         "es": "Mayor descuento",
         "ar": "أكبر خصم",
     },
+    "sort_popular": {
+        "en": "Most popular",
+        "fr": "Les plus populaires",
+        "es": "Más populares",
+        "ar": "الأكثر رواجًا",
+    },
     "sort_price_asc": {
         "en": "Price: Low to High",
         "fr": "Prix : croissant",
@@ -349,6 +355,33 @@ STRINGS = {
         "fr": "Acheter",
         "es": "Comprar ahora",
         "ar": "اشترِ الآن",
+    },
+    # Benchmark 2026-12-02: "How to get this deal" — the 3-step box on
+    # product pages (Brad's Deals detail-page format). Every step is
+    # the store's real flow; nothing is promised beyond it.
+    "howto_title": {
+        "en": "How to get this deal",
+        "fr": "Comment profiter de cette offre",
+        "es": "Cómo conseguir esta oferta",
+        "ar": "كيف تحصل على هذا العرض",
+    },
+    "howto_1": {
+        "en": "Tap “Buy Now” above.",
+        "fr": "Appuyez sur « Acheter » ci-dessus.",
+        "es": "Toca «Comprar ahora» arriba.",
+        "ar": "اضغط «اشترِ الآن» بالأعلى.",
+    },
+    "howto_2": {
+        "en": "You'll see a short note explaining the store may earn a commission — then continue to AliExpress.",
+        "fr": "Vous verrez une courte note expliquant que la boutique peut toucher une commission — puis vous continuerez vers AliExpress.",
+        "es": "Verás una nota breve que explica que la tienda puede ganar una comisión, y luego continuarás a AliExpress.",
+        "ar": "ستظهر لك ملاحظة قصيرة توضح أن المتجر قد يحصل على عمولة — ثم تتابع إلى علي إكسبريس.",
+    },
+    "howto_3": {
+        "en": "Complete your purchase on AliExpress — same price, same seller.",
+        "fr": "Terminez votre achat sur AliExpress — même prix, même vendeur.",
+        "es": "Completa tu compra en AliExpress: mismo precio, mismo vendedor.",
+        "ar": "أكمل عملية الشراء على علي إكسبريس — نفس السعر ونفس البائع.",
     },
     "empty": {
         "en": "No products match your search.",
@@ -814,6 +847,74 @@ STRINGS = {
         "es": "Los mayores descuentos de hoy — precios reales de AliExpress.",
         "ar": "أكبر خصومات اليوم — أسعار حقيقية من علي إكسبريس.",
     },
+    # Benchmark 2026-12-02: /deals landing page (Amazon Today's Deals /
+    # Slickdeals FrontPage format) — the full list behind the Top Deals
+    # rail, 50% off or more, sorted by discount. The count in deals_sub
+    # is the page's real product count, formatted by the template.
+    "deals_title": {
+        "en": "Today's Biggest Discounts",
+        "fr": "Les plus grosses réductions du jour",
+        "es": "Los mayores descuentos de hoy",
+        "ar": "أكبر خصومات اليوم",
+    },
+    "deals_sub": {
+        "en": "%s deals at 50%% off or more — real prices from AliExpress, checked daily.",
+        "fr": "%s offres à -50 %% ou plus — de vrais prix AliExpress, vérifiés chaque jour.",
+        "es": "%s ofertas con 50 %% o más de descuento — precios reales de AliExpress, revisados a diario.",
+        "ar": "%s عروض بخصم 50%% أو أكثر — أسعار حقيقية من علي إكسبريس، تُراجَع يوميًا.",
+    },
+    "deals_empty": {
+        "en": "No 50%+ deals right now — new deals arrive daily, check back tomorrow.",
+        "fr": "Aucune offre à -50 % pour le moment — de nouvelles offres arrivent chaque jour, revenez demain.",
+        "es": "No hay ofertas de 50 % o más por ahora: llegan ofertas nuevas cada día, vuelve mañana.",
+        "ar": "لا توجد عروض بخصم 50% أو أكثر الآن — عروض جديدة تصل كل يوم، عُد غدًا.",
+    },
+    # Benchmark 2026-12-02: "How we pick every deal" (Slickdeals
+    # editorial verification / Brad's Deals hand-picked format). The
+    # four checks ARE the finder's BALANCED filter — rating, orders,
+    # discount — plus the daily price refresh. No sponsored listings.
+    "how_pick_title": {
+        "en": "How we pick every deal",
+        "fr": "Comment nous choisissons chaque offre",
+        "es": "Cómo elegimos cada oferta",
+        "ar": "كيف نختار كل عرض",
+    },
+    "how_pick_sub": {
+        "en": "No sponsored listings. Every product here passed the same four checks before it was listed.",
+        "fr": "Aucune annonce sponsorisée. Chaque produit a passé les quatre mêmes contrôles avant d'être listé.",
+        "es": "Sin anuncios patrocinados. Cada producto pasó las mismas cuatro comprobaciones antes de publicarse.",
+        "ar": "بدون إعلانات مدفوعة. كل منتج اجتاز نفس الفحوصات الأربعة قبل نشره.",
+    },
+    "how_pick_rating": {
+        "en": "★ 4.5 or higher — or 90%+ positive feedback",
+        "fr": "★ 4,5 ou plus — ou 90 % d'avis positifs",
+        "es": "★ 4,5 o más — o 90 % de opiniones positivas",
+        "ar": "★ 4.5 أو أعلى — أو 90%+ تقييمات إيجابية",
+    },
+    "how_pick_orders": {
+        "en": "1,000+ orders from real buyers",
+        "fr": "Plus de 1 000 commandes d'acheteurs réels",
+        "es": "Más de 1.000 pedidos de compradores reales",
+        "ar": "أكثر من 1000 طلب من مشترين حقيقيين",
+    },
+    "how_pick_discount": {
+        "en": "20%+ real discount off the original price",
+        "fr": "20 % de réduction réelle ou plus sur le prix d'origine",
+        "es": "20 % o más de descuento real sobre el precio original",
+        "ar": "خصم حقيقي 20% أو أكثر من السعر الأصلي",
+    },
+    "how_pick_fresh": {
+        "en": "Prices re-checked every day",
+        "fr": "Prix revérifiés chaque jour",
+        "es": "Precios revisados cada día",
+        "ar": "الأسعار تُراجَع كل يوم",
+    },
+    "how_pick_more": {
+        "en": "How the store works →",
+        "fr": "Comment fonctionne la boutique →",
+        "es": "Cómo funciona la tienda →",
+        "ar": "كيف يعمل المتجر ←",
+    },
     "under_10": {
         "en": "Under $10",
         "fr": "Moins de 10 $",
@@ -958,6 +1059,27 @@ STRINGS = {
         "fr": "Nouvelles offres chaque jour",
         "es": "Nuevas ofertas cada día",
         "ar": "عروض جديدة كل يوم",
+    },
+    # Benchmark 2026-12-02: freshness proof (Krazy Coupon Lady hourly
+    # updates / Slickdeals "new today" format). Both counts come from
+    # the real created_at dates — never invented.
+    "fresh_week": {
+        "en": "%s new deals this week",
+        "fr": "%s nouvelles offres cette semaine",
+        "es": "%s ofertas nuevas esta semana",
+        "ar": "%s عروض جديدة هذا الأسبوع",
+    },
+    "fresh_today": {
+        "en": "%s added today",
+        "fr": "%s ajoutées aujourd'hui",
+        "es": "%s añadidas hoy",
+        "ar": "%s أُضيفت اليوم",
+    },
+    "prices_checked_daily": {
+        "en": "Prices checked daily",
+        "fr": "Prix vérifiés chaque jour",
+        "es": "Precios revisados a diario",
+        "ar": "الأسعار تُراجَع يوميًا",
     },
     # --- wave 3 #18: product image zoom -----------------------------------
     "zoom_image": {

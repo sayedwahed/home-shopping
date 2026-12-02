@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_product_card.html" import product_card with context %}
+
+{# Benchmark 2026-12-02: /deals landing page (Amazon Today's Deals /
+   Slickdeals FrontPage format) — the full list behind the homepage
+   Top Deals rail: every product at 50% off or more, biggest discount
+   first. Count and order come from the route's real catalog data. #}
+
+{% block title %}{{ t('deals_title') }} | Home Shopping{% endblock %}
+{% block meta_desc %}{{ t('deals_sub')|format(total) }}{% endblock %}
+{% block og_title %}{{ t('deals_title') }} | Home Shopping{% endblock %}
+{% block og_desc %}{{ t('deals_sub')|format(total) }}{% endblock %}
+
+{% block head_extra %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ canonical_base }}/"},
+    {"@type": "ListItem", "position": 2, "name": {{ t('deals_title')|tojson }}, "item": "{{ canonical_base }}/deals"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": {{ t('deals_title')|tojson }},
+  "url": "{{ canonical_base }}/deals",
+  "itemListElement": [
+    {% for p in products %}
+    {
+      "@type": "Product",
+      "position": {{ loop.index }},
+      "name": {{ p['title']|tojson }},
+      "description": {{ p['description']|tojson }},
+      "image": {{ p['image_url']|tojson }},
+      "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(p['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=p['id']) }}"}
+    }{{ ',' if not loop.last else '' }}
+    {% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">{{ t('nav_home') }}</a> <span aria-hidden="true">/</span>
+    <span>{{ t('deals_title') }}</span>
+  </nav>
+  <h1 class="sec-title">{{ t('deals_title') }}</h1>
+  {% if products %}
+  <p class="sec-sub">{{ t('deals_sub')|format(total) }}</p>
+  <main class="grid">
+    {% for p in products %}
+    {{ product_card(p, new_ids, best_seller_id) }}
+    {% endfor %}
+  </main>
+  {% else %}
+  <p class="sec-sub">{{ t('deals_empty') }}</p>
+  {% endif %}
+  <p class="disc">{{ t('disclosure') }}</p>
+</div>
+{% endblock %}

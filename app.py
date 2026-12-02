@@ -551,6 +551,9 @@ def create_app():
         categories = store_db.get_categories(g.db)
         # NEW badge + New arrivals + Deal of the Day (all from real data).
         new_ids = _new_product_ids(g.db)
+        # Benchmark 2026-12-02 freshness proof: how many products were
+        # added today (1 day) vs this week (the 7-day NEW set above).
+        new_today = _new_product_ids(g.db, days=1)
         show_newest = (total > 8 and not q and cat == "all"
                        and max_price is None and min_rating is None
                        and not deals_only)
@@ -628,6 +631,8 @@ def create_app():
             total_pages=total_pages,
             total=total,
             new_ids=new_ids,
+            new_today=new_today,
+            new_week=len(new_ids),
             newest=newest,
             show_newest=show_newest,
             deal=deal,
@@ -708,6 +713,31 @@ def create_app():
             # SEO: description computed from this category's real data
             # only (count, biggest discount, price range — see seo.py).
             description=seo_mod.category_description(slug, products),
+        )
+
+    @app.route("/deals")
+    def deals_page():
+        """Today's biggest discounts (benchmark 2026-12-02).
+
+        Amazon Today's Deals / Slickdeals FrontPage format: the full
+        list behind the homepage Top Deals rail — every product at 50%
+        off or more, sorted by discount, biggest first. Threshold and
+        order use the real discount_percent from the catalog; an empty
+        list renders an honest empty state, never a 404 or a fake deal.
+        """
+        all_products = _apply_pricing(store_db.get_all_products(g.db))
+        deals = sorted(
+            [p for p in all_products
+             if p.get("discount_percent") and p["discount_percent"] >= 50],
+            key=lambda p: p["discount_percent"], reverse=True)
+        new_ids = _new_product_ids(g.db)
+        return render_template(
+            "deals.html",
+            products=deals,
+            total=len(deals),
+            base_url=_base_url(),
+            new_ids=new_ids,
+            best_seller_id=_best_seller_id(all_products),
         )
 
     @app.route("/faq")
@@ -998,6 +1028,12 @@ def create_app():
         xml.append("<url><loc>%s/privacy</loc></url>" % base)
         xml.append("<url><loc>%s/terms</loc></url>" % base)
         xml.append("<url><loc>%s/faq</loc></url>" % base)
+        # /deals changes whenever a product is added (same reasoning
+        # as the homepage), so it shares the latest product date.
+        deals_entry = "<url><loc>%s/deals</loc>" % base
+        if latest:
+            deals_entry += "<lastmod>%s</lastmod>" % latest
+        xml.append(deals_entry + "</url>")
         for cat in categories:
             entry = ("<url><loc>%s%s</loc>"
                      % (base, url_for("category_page", slug=cat)))

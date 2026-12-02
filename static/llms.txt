@@ -11,6 +11,7 @@
 ## Key pages
 
 - [Home](https://home-shopping-opal.vercel.app/)
+- [Today's Biggest Discounts](https://home-shopping-opal.vercel.app/deals)
 - [Blog](https://homeshopping-deals.blogspot.com)
 - [About](https://home-shopping-opal.vercel.app/about)
 - [FAQ](https://home-shopping-opal.vercel.app/faq)

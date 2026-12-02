@@ -475,6 +475,8 @@ def get_all_products(conn, q=None, category=None, sort="featured",
     """Storefront catalog query: search, category filter, sort, max price.
 
     sort: featured (default order) | newest | discount | price-asc | price-desc
+    | popular (most /go clicks first — real visitor interest, never
+    invented; ties fall back to catalog order)
     min_rating: only products rated at least this (real star ratings,
     or the equivalent positive-feedback percentage: 4.5 == 90%).
     deals_only: only products with a real discount (discount_percent > 0).
@@ -510,6 +512,7 @@ def get_all_products(conn, q=None, category=None, sort="featured",
         "discount": "discount_percent DESC, id ASC",
         "price-asc": "price_usd ASC",
         "price-desc": "price_usd DESC",
+        "popular": "clicks DESC, id ASC",
     }.get(sort, "created_at DESC, id ASC")
     sql += " ORDER BY " + order
     return conn.execute(sql, params).fetchall()

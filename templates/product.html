@@ -113,6 +113,19 @@
         <button class="btn ghost wish-page" type="button" data-wishlist-toggle data-id="{{ product['id'] }}" data-title="{{ product['title'] }}" data-price="{{ product['price_usd'] }}" data-image="{{ product['image_url'] }}" data-category="{{ product['category'] }}" data-old="{{ product['old_price_usd'] or '' }}" data-rating="{{ product['rating'] or '' }}" data-discount="{{ product['discount_percent'] or '' }}" data-reviews="{{ product['reviews'] or '' }}" aria-label="{{ t('wishlist_add') }}">♡ {{ t('wishlist') }}</button>
       </div>
       {% set page_url = base_url ~ url_for('product_page', product_id=product['id']) %}
+      {# Benchmark 2026-12-02 "How to get this deal" (Brad's Deals
+         detail-page format): the store's real 3-step buy flow, so a
+         first-time visitor knows exactly what happens after Buy Now.
+         Uses the theme CSS variables so dark mode keeps working. #}
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-top:16px">
+        <b>{{ t('howto_title') }}</b>
+        <ol style="margin:8px 0 4px;padding-left:20px;line-height:1.7">
+          <li>{{ t('howto_1') }}</li>
+          <li>{{ t('howto_2') }}</li>
+          <li>{{ t('howto_3') }}</li>
+        </ol>
+        <small style="color:var(--muted)">{{ t('prices_checked_daily') }}</small>
+      </div>
       <div class="share-row">
         <span>{{ t('share') }}</span>
         <a href="https://twitter.com/intent/tweet?text={{ product['title']|urlencode }}&amp;url={{ page_url|urlencode }}" target="_blank" rel="noopener">X</a>
