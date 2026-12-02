@@ -99,6 +99,19 @@ try:
 except Exception:  # noqa: BLE001 - fall back to a local copy of the formula
     finder_score = None
 
+from seo import display_title as _seo_display_title  # noqa: E402
+
+
+def _blog_display_name(product):
+    """Cleaned display name for a blog product (same rules as the store).
+
+    The store shows cleaned titles (seo.display_title); the blog must
+    use the same words, or post titles/intros carry the raw AliExpress
+    keyword stuffing the store just removed.
+    """
+    raw = (product.get("name_en") or product.get("name") or "").strip()
+    return _seo_display_title({"id": product.get("id"), "title": raw})
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRODUCTS_PATH = os.path.join(BASE_DIR, "data", "products.json")
 TRACKING_PATH = os.path.join(BASE_DIR, "data", "blog_posts.json")
@@ -110,8 +123,8 @@ DEFAULT_MAX = 5
 # date (so they are "old", never "added today").
 LAUNCH_DATE = "2026-11-28"
 
-DISCLOSURE = ("This post contains affiliate links. We may earn a "
-              "commission at no extra cost to you.")
+DISCLOSURE = ("Affiliate link — we may earn a commission at no extra "
+              "cost to you.")
 
 # Store-mode Buy link (bisect tool — see LINK-MODE BISECT above):
 # the post links to the store's own product page; the buyer reaches
@@ -293,8 +306,7 @@ def build_search_description(product):
     Capped at 150 chars (Blogger truncates search descriptions
     around there).
     """
-    name = _short_name(product.get("name_en") or product.get("name"),
-                       60)
+    name = _short_name(_blog_display_name(product), 60)
     price = money(product.get("price_usd"))
     discount_pct = round(discount_fraction(product) * 100)
     rating = product.get("rating")
@@ -346,7 +358,7 @@ def blog_label(category):
     return category.split()[0] if category.split() else "General"
 
 
-def build_post(product, link_mode="affiliate"):
+def build_post(product, link_mode="affiliate", today=None):
     """(title, html_body, labels) for one product. No invented claims.
 
     The shape copies the 3 MANUAL posts (web UI, all published fine):
@@ -384,7 +396,16 @@ def build_post(product, link_mode="affiliate"):
     if link_mode not in LINK_MODES:
         raise ValueError("unknown link_mode %r (want affiliate|store)"
                          % (link_mode,))
-    name = (product.get("name_en") or product.get("name") or "").strip()
+    if today is None:
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # Cleaned display name (same rules as the store) — the raw name
+    # is keyword-stuffed AliExpress text, and cutting it at 55 chars
+    # produced truncated fragments ("Large curved retro style").
+    # Keep the raw name only for the description comparison below:
+    # description == raw name means "no real description", and the
+    # paragraph must stay dropped.
+    raw_name = (product.get("name_en") or product.get("name") or "").strip()
+    name = _blog_display_name(product)
     description = (product.get("description_en")
                    or product.get("description") or "").strip()
     discount = discount_fraction(product)
@@ -416,9 +437,9 @@ def build_post(product, link_mode="affiliate"):
                      % (html.escape(image, quote=True),
                         html.escape(short_name, quote=True)))
     # A real description only: finder products carry no description,
-    # so description == name there — repeating the name as a
+    # so description == raw name there — repeating the name as a
     # paragraph adds nothing (the manual posts have a real sentence).
-    if description and description != name:
+    if description and description != raw_name:
         parts.append("<p>%s</p>" % html.escape(description))
     price = money(product.get("price_usd"))
     old_price = money(product.get("old_price_usd"))
@@ -428,13 +449,20 @@ def build_post(product, link_mode="affiliate"):
                          "off)</p>" % (price, old_price, discount_pct))
         else:
             parts.append("<p><strong>Price:</strong> %s</p>" % price)
+        # Prices move on AliExpress, so the post states when it was
+        # checked and points at the store for today's price.
+        parts.append("<p>Price checked on %s — see the Home Shopping "
+                     "store for today's price.</p>" % today)
     rating = product.get("rating")
     if rating:
         parts.append("<p><strong>Rating:</strong> %s</p>"
                      % html.escape(str(rating)))
+    # Every post links to the store product page as well as (in
+    # affiliate mode) to AliExpress: the blog->store link was missing
+    # from 9 of 12 live posts. The commission still flows — the
+    # buyer reaches AliExpress through the store's /go link.
+    buy_url = "%s/product/%s" % (STORE_BASE_URL, product.get("id", ""))
     if link_mode == "store":
-        buy_url = "%s/product/%s" % (STORE_BASE_URL,
-                                     product.get("id", ""))
         parts.append('<p><a href="%s">View this deal on Home Shopping'
                      '</a></p>' % html.escape(buy_url, quote=True))
         parts.append("<p>%s</p>" % STORE_DISCLOSURE)
@@ -442,6 +470,8 @@ def build_post(product, link_mode="affiliate"):
         parts.append('<p><a href="%s">Buy on AliExpress</a></p>'
                      % html.escape(product["affiliate_link"], quote=True))
         parts.append("<p>%s</p>" % DISCLOSURE)
+        parts.append('<p><a href="%s">View this deal on Home Shopping'
+                     '</a></p>' % html.escape(buy_url, quote=True))
 
     category = (product.get("category_en") or product.get("category")
                 or "General").strip()
@@ -520,7 +550,8 @@ def main(argv=None):
           % (len(selected), today, args.max, args.link_mode))
     posts = []
     for product in selected:
-        title, body, labels = build_post(product, args.link_mode)
+        title, body, labels = build_post(product, args.link_mode,
+                                         today=today)
         posts.append((product, title, body, labels))
         print("  - %s | %s | labels: %s"
               % (product.get("id"), title, ", ".join(labels)))

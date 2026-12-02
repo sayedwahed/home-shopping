@@ -12,8 +12,12 @@ invented:
   * gtin / mpn — same reason: no data, never invented.
   * shipping — the store is an affiliate storefront; it does not ship
     anything, so there is no shipping data to report.
-  * google_product_category — no verified mapping from our categories
-    to Google's taxonomy; omitted rather than guessed.
+
+google_product_category IS included now (2026-12-02): the mapping
+below was verified against Google's own taxonomy file
+(google.com/basepages/producttype/taxonomy.en-US.txt) — top-level
+paths only, one per store category, never guessed per product.
+<g:product_type> carries the store's own category name.
 
 Prices: <g:price> is the price the customer pays today (price_usd).
 When old_price_usd is higher, it becomes the regular <g:price> and
@@ -30,9 +34,31 @@ Pure stdlib. No network, no secrets.
 
 from xml.sax.saxutils import escape as _xml_escape
 
+from seo import display_title
+
 TITLE_LIMIT = 150
 DESCRIPTION_LIMIT = 5000
 _G_NS = "http://base.google.com/ns/1.0"
+
+# Store category -> Google product taxonomy (top-level paths, verified
+# against google.com/basepages/producttype/taxonomy.en-US.txt,
+# 2026-12-02). A category missing here simply omits the field —
+# never guessed per product.
+GOOGLE_PRODUCT_CATEGORY = {
+    "Beauty": "Health & Beauty",
+    "Car Accessories": "Vehicles & Parts",
+    "Electronics": "Electronics",
+    "Fashion": "Apparel & Accessories",
+    "Gaming": "Electronics",
+    "Home": "Home & Garden",
+    "Office": "Office Supplies",
+    "Pet Supplies": "Animals & Pet Supplies > Pet Supplies",
+    "Phone Accessories": "Electronics",
+    "Shoes": "Apparel & Accessories",
+    "Sports": "Sporting Goods",
+    "Toys": "Toys & Games",
+    "Underwear": "Apparel & Accessories",
+}
 
 
 def _truncate(text, limit):
@@ -58,7 +84,13 @@ def product_item(product, base_url):
     than shipped with a placeholder.
     """
     pid = product.get("id")
-    title = _truncate(product.get("title"), TITLE_LIMIT)
+    # Feed titles are the CLEANED display titles, not the raw
+    # AliExpress keyword stuffing (the Dec 2 store cleanup never
+    # reached the feed: merchant_feed() passes raw DB rows). Same
+    # function as the storefront, so feed and landing page agree —
+    # Google compares the two.
+    raw_title = product.get("title") or ""
+    title = _truncate(display_title(product), TITLE_LIMIT)
     price = product.get("price_usd")
     image = product.get("image_url")
     if not pid or not title or price is None or not image:
@@ -67,8 +99,13 @@ def product_item(product, base_url):
     # so the AliExpress item id (short, unique, stable) is the id.
     gid = product.get("aliexpress_item_id") or _truncate(pid, 50)
     link = "%s/product/%s" % (base_url.rstrip("/"), pid)
-    description = _truncate(
-        product.get("description") or title, DESCRIPTION_LIMIT)
+    # The description is usually the raw title repeated verbatim —
+    # clean it the same way (only the leading raw-title portion is
+    # replaced; any extra sentences stay).
+    raw_desc = product.get("description") or ""
+    if raw_desc and raw_title and raw_desc.startswith(raw_title):
+        raw_desc = display_title(product) + raw_desc[len(raw_title):]
+    description = _truncate(raw_desc or title, DESCRIPTION_LIMIT)
     old_price = product.get("old_price_usd")
     lines = ["<item>"]
     lines.append("<g:id>%s</g:id>" % _xml_escape(str(gid)))
@@ -85,6 +122,15 @@ def product_item(product, base_url):
         lines.append("<g:price>%s</g:price>" % _money(price))
     lines.append("<g:availability>in_stock</g:availability>")
     lines.append("<g:condition>new</g:condition>")
+    category = (product.get("category") or "").strip()
+    if category:
+        lines.append("<g:product_type>%s</g:product_type>"
+                     % _xml_escape(category))
+        google_category = GOOGLE_PRODUCT_CATEGORY.get(category)
+        if google_category:
+            lines.append("<g:google_product_category>%s"
+                         "</g:google_product_category>"
+                         % _xml_escape(google_category))
     lines.append("</item>")
     return "\n".join(lines)
 

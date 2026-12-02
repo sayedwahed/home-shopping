@@ -1116,10 +1116,15 @@ def resolve_locale(request):
 
 
 def lang_urls(request, base_url=None):
-    """{code: current URL with ?lang=code} for the header switcher.
+    """{code: current URL in that language} for the header switcher.
 
     Keeps the current path and query string, only (re)setting lang, so
     switching language never loses a search, filter or page.
+
+    English is the bare URL (no ?lang=en): the canonical is bare too,
+    and Google ignores a hreflang cluster whose canonical URL does
+    not appear in it — so `en` (and x-default, which points at `en`)
+    must be the bare URL. fr/es/ar keep ?lang=xx.
 
     When `base_url` is given, the scheme+host of every URL is replaced
     with it (used for hreflang: the PythonAnywhere mirror's language
@@ -1131,7 +1136,8 @@ def lang_urls(request, base_url=None):
         parsed = urllib.parse.urlparse(request.url)
         query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
     except Exception:
-        return {code: "?lang=" + code for code in SUPPORTED}
+        return {code: ("" if code == "en" else "?lang=" + code)
+                for code in SUPPORTED}
     override = None
     if base_url:
         try:
@@ -1140,7 +1146,8 @@ def lang_urls(request, base_url=None):
             override = None
     for code in SUPPORTED:
         kept = [(k, v) for k, v in query if k != "lang"]
-        kept.append(("lang", code))
+        if code != "en":
+            kept.append(("lang", code))
         url = urllib.parse.urlunparse(
             parsed._replace(query=urllib.parse.urlencode(kept)))
         if override:

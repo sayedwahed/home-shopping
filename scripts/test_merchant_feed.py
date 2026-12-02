@@ -2,10 +2,13 @@
 """Tests for the Google Merchant Center product feed.
 
   * pure builder (merchant_feed.py): sale-price logic, 150-char title
-    cap, products without title/price/image are skipped, and — the
-    point of the whole exercise — NO brand, gtin, mpn, shipping or
-    google_product_category elements ever appear (no data exists for
-    them and values must never be invented).
+    cap, cleaned display titles (same rules as the store), category
+    fields from real data, products without title/price/image are
+    skipped, and — the point of the whole exercise — NO brand, gtin,
+    mpn or shipping elements ever appear (no data exists for them
+    and values must never be invented). google_product_category IS
+    included, from a static mapping verified against Google's own
+    taxonomy file — never guessed per product.
   * rendered feed (worker subprocess, temp DB seeded from the real
     products.json): /merchant-feed.xml returns valid RSS with one
     <item> per catalog product, all required fields present, prices
@@ -106,10 +109,47 @@ class TestBuildFeedXml(unittest.TestCase):
             [FULL, NO_SALE, LONG_TITLE], VERCEL)
         lowered = xml.lower()
         for forbidden in ("<g:brand", "<g:gtin", "<g:mpn",
-                          "<g:shipping", "google_product_category"):
+                          "<g:shipping"):
             self.assertNotIn(forbidden, lowered, forbidden)
         self.assertIn("<g:availability>in_stock</g:availability>", xml)
         self.assertIn("<g:condition>new</g:condition>", xml)
+
+    def test_title_is_cleaned_like_the_store(self):
+        # The feed used to ship raw AliExpress titles; it now uses
+        # the same cleaned display titles as the storefront.
+        stuffed = dict(
+            FULL, id="1-pc-vintage-artistic-metal-bookmark-hollow-"
+                    "painting-design",
+            title=("1 Pc Vintage Artistic Metal Bookmark Hollow "
+                   "Painting Design"),
+            description=("1 Pc Vintage Artistic Metal Bookmark Hollow "
+                         "Painting Design"))
+        xml, count, skipped = feed_mod.build_feed_xml([stuffed], VERCEL)
+        self.assertEqual((count, skipped), (1, 0))
+        root = ET.fromstring(xml)
+        item = root.find("./channel/item")
+        self.assertEqual(item.find("title").text,
+                         "Vintage Artistic Metal Bookmark")
+        self.assertEqual(item.find("description").text,
+                         "Vintage Artistic Metal Bookmark")
+
+    def test_category_fields_from_real_category(self):
+        product = dict(FULL, category="Phone Accessories")
+        xml, _c, _s = feed_mod.build_feed_xml([product], VERCEL)
+        self.assertIn(
+            "<g:product_type>Phone Accessories</g:product_type>", xml)
+        self.assertIn(
+            "<g:google_product_category>Electronics"
+            "</g:google_product_category>", xml)
+
+    def test_unknown_category_omits_google_category(self):
+        # A category with no verified taxonomy mapping omits the
+        # field rather than guessing one.
+        product = dict(FULL, category="Mystery Category")
+        xml, _c, _s = feed_mod.build_feed_xml([product], VERCEL)
+        self.assertIn(
+            "<g:product_type>Mystery Category</g:product_type>", xml)
+        self.assertNotIn("google_product_category", xml)
 
 
 def _run_worker(scenario):

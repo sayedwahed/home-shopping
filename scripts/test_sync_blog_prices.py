@@ -90,7 +90,8 @@ class TestRebuild(unittest.TestCase):
         self.assertIn("35% Off on AliExpress", title)
         self.assertIn("$6.50 (was $10.00, 35% off)", body)
         self.assertIn("Buy on AliExpress", body)
-        self.assertIn("affiliate links", body)
+        self.assertIn(
+            "Affiliate link — we may earn a commission", body)
         self.assertEqual(labels, ["Electronics", "Deals"])
 
     def test_price_change_detected(self):

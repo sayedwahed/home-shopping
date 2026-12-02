@@ -19,16 +19,18 @@ def short_title(title, limit=_TITLE_LIMIT):
     """Truncate a product title at a word boundary to at most `limit` chars.
 
     Short titles are returned unchanged. Long ones are cut at the last
-    space before the limit and end with "..." — never mid-word, never
-    longer than `limit` characters.
+    space before the limit — never mid-word, never longer than `limit`
+    characters, and with no "..." suffix: a literal ellipsis in a
+    <title> or meta description reads as an unfinished sentence in
+    search results.
     """
     title = (title or "").strip()
     if len(title) <= limit:
         return title
-    head = title[:limit - 3]
+    head = title[:limit]
     if " " in head:
         head = head.rsplit(" ", 1)[0]
-    return head + "..."
+    return head
 
 
 _QTY_RE = re.compile(

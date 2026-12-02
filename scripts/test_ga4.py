@@ -100,6 +100,27 @@ class Ga4Test(unittest.TestCase):
         self.assertIn("transport_type", js)
         self.assertIn("beacon", js)
 
+    def test_product_page_fires_view_item_event(self):
+        # GA4 funnel: product-page view -> affiliate_click. The
+        # product page carries a [data-product-view] hook (id + sale
+        # price); store.js fires view_item from it.
+        import json
+
+        products_path = os.path.join(BASE_DIR, "data", "products.json")
+        with open(products_path, encoding="utf-8") as fh:
+            catalog = json.load(fh)
+        products = catalog.get("products", catalog)
+        self.assertTrue(products, "no products in products.json")
+        product_id = products[0]["id"]
+        resp = self.client.get("/product/" + product_id)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn("data-product-view", html)
+        self.assertIn('data-id="%s"' % product_id, html)
+        self.assertIn("data-price=", html)
+        js = self.client.get("/static/js/store.js").get_data(as_text=True)
+        self.assertIn("view_item", js)
+
     def test_llms_txt_serves(self):
         resp = self.client.get("/llms.txt")
         self.assertEqual(resp.status_code, 200)

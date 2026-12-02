@@ -4,7 +4,10 @@ short product titles + real meta descriptions, BreadcrumbList,
 WebSite SearchAction).
 
   1. hreflang: 5 <link rel="alternate"> tags (en/fr/es/ar + x-default)
-     on every page, absolute URLs on the canonical base, ?lang= kept.
+     on every page, absolute URLs on the canonical base. en and
+     x-default are the BARE canonical URL (Google ignores a hreflang
+     cluster whose canonical URL is missing from it); fr/es/ar use
+     ?lang=xx.
   2. sitemap <lastmod>: real per-product date from DB created_at only;
      homepage lastmod = latest product date; about/privacy have none.
   3. product <title> shortened to ~60 chars (word boundary) and the
@@ -57,14 +60,16 @@ class TestShortTitle(unittest.TestCase):
                  "Device Tool Suction Pipette Ink Cartridge Supplies")
         short = seo_mod.short_title(title)
         self.assertTrue(len(short) <= 45, short)
-        self.assertTrue(short.endswith("..."), short)
+        # No "..." suffix: a literal ellipsis in a <title> or meta
+        # description reads as an unfinished sentence in SERPs.
+        self.assertFalse(short.endswith("..."), short)
         # Word boundary: the char after the cut is a space or end.
         self.assertNotIn("  ", short)
-        self.assertFalse(short[:-3].endswith(" "))
+        self.assertFalse(short.endswith(" "))
 
     def test_long_no_spaces(self):
         title = "A" * 100
-        self.assertEqual(seo_mod.short_title(title), "A" * 42 + "...")
+        self.assertEqual(seo_mod.short_title(title), "A" * 45)
 
     def test_exact_limit_unchanged(self):
         self.assertEqual(seo_mod.short_title("X" * 45), "X" * 45)
@@ -250,14 +255,15 @@ def _worker_render_home():
     html = resp.get_data(as_text=True)
 
     # 1. hreflang: 4 languages + x-default, absolute canonical URLs.
+    # en + x-default are the BARE canonical URL (Google ignores a
+    # hreflang cluster whose canonical URL is missing from it);
+    # fr/es/ar are ?lang= variants.
     tags = dict(_HREFLANG_RE.findall(html))
     assert set(tags) == {"en", "fr", "es", "ar", "x-default"}, tags.keys()
-    for code, href in tags.items():
-        assert href.startswith(VERCEL + "/"), href
-        if code == "x-default":
-            assert "lang=en" in href, href
-        else:
-            assert ("lang=" + code) in href, href
+    assert tags["en"] == VERCEL + "/", tags["en"]
+    assert tags["x-default"] == VERCEL + "/", tags["x-default"]
+    for code in ("fr", "es", "ar"):
+        assert tags[code] == VERCEL + "/?lang=" + code, tags[code]
 
     # 5. WebSite JSON-LD (name + url) with NO retired SearchAction
     # (Google retired the sitelinks search box in Nov 2024), plus an
@@ -300,8 +306,12 @@ def _worker_render_product():
     html = resp.get_data(as_text=True)
 
     # 1. hreflang on the product page too (same page, ?lang= variants).
+    # en is the bare product URL, like the canonical.
     tags = dict(_HREFLANG_RE.findall(html))
     assert set(tags) == {"en", "fr", "es", "ar", "x-default"}, tags.keys()
+    assert tags["en"] == VERCEL + "/product/" + product["id"], tags["en"]
+    assert tags["x-default"] == (
+        VERCEL + "/product/" + product["id"]), tags["x-default"]
     for href in tags.values():
         assert href.startswith(
             VERCEL + "/product/" + product["id"]), href

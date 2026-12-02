@@ -26,8 +26,13 @@
   "name": {{ product['title']|tojson }},
   "description": {{ product['description']|tojson }},
   "image": {{ product['image_url']|tojson }},
-  {% if product['rating'] %}"aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ product['rating'] }}", "bestRating": "5"},
-  {% endif %}"offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=product['id']) }}", "hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 15, "returnMethod": "https://schema.org/ReturnByMail", "returnFees": "https://schema.org/FreeReturn"}}
+  {# No aggregateRating: Google requires a reviewCount/ratingCount
+     for eligibility and no review-count data exists anywhere
+     (the `reviews` field is a sales note, not a review count).
+     No hasMerchantReturnPolicy either: the store is not the seller
+     of record — returns follow AliExpress/seller terms, which vary
+     per product, so the schema must not promise a 15-day policy. #}
+  "offers": {"@type": "Offer", "price": "{{ '%.2f'|format(product['price_usd']) }}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "{{ canonical_base }}{{ url_for('product_page', product_id=product['id']) }}"}
 }
 </script>
 <script type="application/ld+json">

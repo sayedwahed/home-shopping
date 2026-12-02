@@ -385,12 +385,14 @@ def _worker_render():
     assert "aggregateRating" not in html, html
     assert re.search(r"(9\d|100)(\.\d)?/5", html) is None, html
 
-    # Star-rated product: stars + "X out of 5" + aggregateRating.
+    # Star-rated product: stars + "X out of 5" shown on the page.
+    # (No aggregateRating JSON-LD: Google requires a reviewCount
+    # and no review-count data exists anywhere.)
     resp = client.get("/product/%s" % star_row["id"], base_url=VERCEL)
     assert resp.status_code == 200, resp.status_code
     html = resp.get_data(as_text=True)
     assert ("%g out of 5" % star_row["rating"]) in html, html
-    assert "aggregateRating" in html, html
+    assert "aggregateRating" not in html, html
 
     # Homepage cards: feedback text present, no bogus "/5" anywhere.
     resp = client.get("/", base_url=VERCEL)

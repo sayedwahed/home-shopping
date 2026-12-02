@@ -708,4 +708,19 @@
       }
     });
   }
+
+  /* GA4: product-page view, so product-page -> affiliate-click
+     conversion can be computed. The product page carries a
+     [data-product-view] hook (id + sale price); guarded like the
+     click handler above. */
+  var pd = document.querySelector("[data-product-view]");
+  if (pd && typeof window.gtag === "function") {
+    window.gtag("event", "view_item", {
+      items: [{
+        item_id: pd.getAttribute("data-id") || "",
+        price: parseFloat(pd.getAttribute("data-price")) || 0,
+        currency: "USD"
+      }]
+    });
+  }
 })();

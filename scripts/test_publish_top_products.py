@@ -189,12 +189,41 @@ class TestBuildPost(unittest.TestCase):
             'href="https://s.click.aliexpress.com/e/_testa"', body)
         self.assertIn("Buy on AliExpress", body)
         self.assertIn(pub.DISCLOSURE, body)
-        self.assertNotIn("home-shopping-opal.vercel.app", body)
+        # The post ALSO links to the store product page (the
+        # blog->store link was missing from 9 of 12 live posts).
+        self.assertIn(
+            "https://home-shopping-opal.vercel.app/product/a", body)
+        self.assertIn("View this deal on Home Shopping", body)
         product = make_product("a", discount=0)
         product["old_price_usd"] = None
         product.pop("discount_percent")
         title, _, _ = pub.build_post(product)
         self.assertEqual(title, "Test Product a on AliExpress")
+
+    def test_title_uses_cleaned_display_name(self):
+        # Post titles use the store's cleaned display titles, not the
+        # raw AliExpress text cut at 55 chars (which produced
+        # truncated fragments like "Large curved retro style" —
+        # no noun).
+        product = make_product(
+            "1-pc-vintage-artistic-metal-bookmark-hollow-painting-"
+            "design")
+        product["name_en"] = (
+            "1 Pc Vintage Artistic Metal Bookmark Hollow Painting "
+            "Design")
+        title, body, _ = pub.build_post(product)
+        self.assertEqual(
+            title,
+            "Vintage Artistic Metal Bookmark — 50% Off on AliExpress")
+        self.assertNotIn("1 Pc Vintage", title)
+        self.assertNotIn("1 Pc Vintage", body)
+
+    def test_price_checked_line_present(self):
+        product = make_product("a")
+        _, body, _ = pub.build_post(product, today="2026-12-02")
+        self.assertIn("Price checked on 2026-12-02", body)
+        self.assertIn(
+            "see the Home Shopping store for today's price", body)
 
     def test_long_name_title_is_truncated(self):
         # Manual titles are 51-55 chars and worked; every API title
