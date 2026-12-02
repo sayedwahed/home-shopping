@@ -40,12 +40,11 @@
 name: Binance Hybrid Bot (Testnet, --once)
 
 on:
-  schedule:
-    # كل 30 دقيقة — داخل حد الـ 2000 دقيقة المجانية (≈1440 دقيقة/شهر)
-    # Every 30 minutes — inside the 2000-minute free limit (≈1440 min/month)
-    - cron: "*/30 * * * *"
+  # Schedule REMOVED 2026-12-02: GitHub Actions route abandoned — Binance 451
+  # blocks US runners, so the every-30-min schedule only produced failing
+# runs (e.g. 2026-12-01 06:36 UTC) and burned free minutes. Bot runs on
+    # Termux on the phone instead. Manual runs still available:
   workflow_dispatch:  # تشغيل يدوي من تبويب Actions
-
 # منع تشغيلين متداخلين في نفس الوقت حتى لا تتكرر الصفقات
 # Prevent overlapping runs so the same signal never opens twice
 concurrency:
