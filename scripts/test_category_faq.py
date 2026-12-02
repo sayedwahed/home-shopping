@@ -214,12 +214,12 @@ def _worker_render_category():
     assert desc == seo_mod.category_description(slug, products), desc
     assert str(cats[slug]) in desc, desc  # real product count
 
-    # Every product of the category is rendered, with its real title.
-    # Titles are HTML-escaped by Jinja ("&" -> "&amp;"), so compare
-    # against the escaped form.
+    # Every product of the category is rendered, with its cleaned
+    # display title. Titles are HTML-escaped by Jinja ("&" -> "&amp;"),
+    # so compare against the escaped form.
     from markupsafe import escape as jinja_escape
     for p in products:
-        assert str(jinja_escape(p["title"])) in html, (
+        assert str(jinja_escape(seo_mod.display_title(p))) in html, (
             "missing product %s" % p["id"])
         assert ("/product/" + p["id"]) in html, p["id"]
 
@@ -246,7 +246,7 @@ def _worker_render_category():
     by_id = {p["id"]: p for p in products}
     for e in entries:
         pid = e["offers"]["url"].rsplit("/product/", 1)[1]
-        assert e["name"] == by_id[pid]["title"], e
+        assert e["name"] == seo_mod.display_title(by_id[pid]), e
         assert e["offers"]["price"] == "%.2f" % by_id[pid]["price_usd"], e
         assert e["offers"]["priceCurrency"] == "USD", e
 

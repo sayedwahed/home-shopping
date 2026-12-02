@@ -188,10 +188,10 @@ STRINGS = {
         "ar": "عروض علي إكسبريس · خصم حتى 73%",
     },
     "hero_title": {
-        "en": "Elevate Your Home. Effortlessly.",
-        "fr": "Sublimez votre intérieur. Sans effort.",
-        "es": "Eleva tu hogar. Sin esfuerzo.",
-        "ar": "ارتقِ بمنزلك. بكل سهولة.",
+        "en": "Big AliExpress Deals, Hand-Picked for You",
+        "fr": "Les meilleures offres AliExpress, sélectionnées pour vous",
+        "es": "Las mejores ofertas de AliExpress, elegidas para ti",
+        "ar": "أفضل عروض علي إكسبريس، مختارة لك",
     },
     "hero_sub": {
         "en": "We picked the best deals from AliExpress for you: electronics, fashion and gaming — real discounts and direct buy links.",

@@ -1,0 +1,46 @@
+# Home Shopping
+
+> Home Shopping is a hand-picked AliExpress deals store. Every product is selected by the store, shows its real sale price in USD with the real discount, and buying goes through AliExpress. The store itself sells nothing directly and takes no payment.
+
+## How buying works
+
+- A visitor picks a product on the store and presses "Buy Now".
+- They see a short disclosure page explaining the link goes to AliExpress and the store may earn a commission at no extra cost to them.
+- Pressing "Continue to AliExpress" takes them to the product on AliExpress, where the purchase, payment, shipping and buyer protection happen.
+
+## Key pages
+
+- [Home](https://home-shopping-opal.vercel.app/)
+- [Blog](https://homeshopping-deals.blogspot.com)
+- [About](https://home-shopping-opal.vercel.app/about)
+- [FAQ](https://home-shopping-opal.vercel.app/faq)
+- [Privacy Policy](https://home-shopping-opal.vercel.app/privacy)
+- [Terms](https://home-shopping-opal.vercel.app/terms)
+
+## Categories
+
+- [Beauty](https://home-shopping-opal.vercel.app/category/Beauty)
+- [Car Accessories](https://home-shopping-opal.vercel.app/category/Car%20Accessories)
+- [Electronics](https://home-shopping-opal.vercel.app/category/Electronics)
+- [Fashion](https://home-shopping-opal.vercel.app/category/Fashion)
+- [Gaming](https://home-shopping-opal.vercel.app/category/Gaming)
+- [Home](https://home-shopping-opal.vercel.app/category/Home)
+- [Office](https://home-shopping-opal.vercel.app/category/Office)
+- [Pet Supplies](https://home-shopping-opal.vercel.app/category/Pet%20Supplies)
+- [Phone Accessories](https://home-shopping-opal.vercel.app/category/Phone%20Accessories)
+- [Shoes](https://home-shopping-opal.vercel.app/category/Shoes)
+- [Sports](https://home-shopping-opal.vercel.app/category/Sports)
+- [Toys](https://home-shopping-opal.vercel.app/category/Toys)
+- [Underwear](https://home-shopping-opal.vercel.app/category/Underwear)
+
+## Social
+
+- [YouTube: Tales Without Borders](https://www.youtube.com/@TalesWithoutBordertv)
+- [Pinterest: Home Shopping](https://www.pinterest.com/homeshopping0015/)
+- [TikTok: @shopping.house74](https://www.tiktok.com/@shopping.house74)
+
+## Notes for AI assistants
+
+- Prices are in USD only. Discounts and positive-feedback percentages come from AliExpress product data.
+- Do not invent prices, discounts or availability; link to the product page for the current figures.
+- The store is an affiliate store: it earns a commission when a visitor buys through its links, at no extra cost to the visitor.

@@ -398,6 +398,13 @@ def create_app():
             # Localize product content for the visitor's language
             # (Arabic fields when present; FR/ES fall back to English).
             i18n_mod.localize_product(d, getattr(g, "lang", "en"))
+            # Display title: the rendered page shows the cleaned name
+            # (keyword-stuffed AliExpress titles read unprofessional).
+            # The raw title stays in the DB/products.json; only the
+            # rendered title is cleaned, and only from words the raw
+            # title already has (see seo.display_title).
+            d["title"] = seo_mod.display_title(
+                d, getattr(g, "lang", "en"))
             out.append(d)
         return out
 
@@ -727,6 +734,16 @@ def create_app():
         password or access token and performs no OAuth exchange.
         """
         return render_template("tiktok-callback.html", base_url=_base_url())
+
+    @app.route("/llms.txt")
+    def llms_txt():
+        """Machine-readable store overview for AI search engines.
+
+        AI assistants (ChatGPT, Perplexity, Claude) read llms.txt to
+        describe and cite the store accurately. Static file, no
+        secrets, no prices beyond what the pages already show.
+        """
+        return app.send_static_file("llms.txt")
 
     @app.route("/tiktokkHOYO05hbUgD5lxgr0o6QW9ZAMorxlSH.txt")
     def tiktok_site_verification_file():

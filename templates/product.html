@@ -7,6 +7,10 @@
 {% block og_title %}{{ seo_title }} | Home Shopping{% endblock %}
 {% block og_desc %}{{ seo_description }}{% endblock %}
 {% block og_image %}{{ product['image_url'] }}{% endblock %}
+{# No og:image:width/height here: the product photo comes from
+   AliExpress at an unknown size, so claiming 1200x630 would be a
+   lie. twitter:image is set in head_extra below. #}
+{% block og_image_meta %}{% endblock %}
 
 {% block head_extra %}
 <meta name="twitter:title" content="{{ seo_title }} | Home Shopping">

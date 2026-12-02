@@ -31,6 +31,75 @@ def short_title(title, limit=_TITLE_LIMIT):
     return head + "..."
 
 
+_QTY_RE = re.compile(
+    r"^\s*\d+\s*(?:-\s*\d+\s*)?(?:/\s*\d+\s*)?"
+    r"(?:pcs?|pairs?|sets?|lots?)\b\s*",
+    re.IGNORECASE)
+_FOR_RE = re.compile(r"^\s*for\s+", re.IGNORECASE)
+_TAIL_SPAM_RE = re.compile(
+    r"\s+(?:20\d\d\s+new|20\d\d|new)\s*$", re.IGNORECASE)
+
+
+def clean_title(title):
+    """Strip AliExpress keyword-stuffing from a product title.
+
+    Removes only boilerplate the raw title itself carries: a leading
+    quantity ("1 Pc ", "1/3Pairs ", "1-10pcs "), a leading "For "
+    ("For Magsafe ..." -> "Magsafe ..."), and trailing year spam
+    ("... Hoodies 2025 new" -> "... Hoodies"). The remaining words
+    are the product's own — nothing is invented, reworded or added.
+    """
+    title = (title or "").strip()
+    title = _QTY_RE.sub("", title)
+    title = _FOR_RE.sub("", title)
+    title = _TAIL_SPAM_RE.sub("", title)
+    return re.sub(r"\s+", " ", title).strip()
+
+
+# Hand-cleaned display titles for the top sellers by sales count.
+# Every word comes from the product's own raw title — these only drop
+# the keyword-stuffed tail. Keyed by stable product id, so the daily
+# finder/refresh runs (which rewrite products.json) cannot wipe them.
+TITLE_OVERRIDES = {
+    "silicone-suction-phone-holder-mat-multifunctional-suction-cu":
+        "Silicone Suction Phone Holder Mat",
+    "fashion-winter-soft-sole-women-s-slipper-boots-fuzzy-outdoor":
+        "Women's Winter Slipper Boots",
+    "autumn-winter-y2k-women-aesthetic-harajuku-faux-fur-collar-h":
+        "Y2K Faux Fur Collar Hoodie",
+    "salicylic-acid-serum-for-acne-drying-lotion-acne-treatment-s":
+        "Salicylic Acid Acne Serum",
+    "1-pc-vintage-artistic-metal-bookmark-hollow-painting-design":
+        "Vintage Artistic Metal Bookmark",
+    "for-magsafe-strong-magnetic-ring-phone-holder-stands-adhesiv":
+        "MagSafe Magnetic Phone Ring Holder",
+    "cartoon-kids-projection-watch-24-images-digital-electronic-w":
+        "Kids Cartoon Projection Watch",
+    "1-3pairs-professional-sports-short-socks-men-s-women-thick-t":
+        "Professional Sports Short Socks",
+    "macaron-desktop-metal-rotating-phone-stand-tablet-phone-stan":
+        "Metal Rotating Phone Stand",
+    "silicone-earphone-case-for-apple-airpods-4-case-wireless-hea":
+        "Silicone Earphone Case for AirPods 4",
+}
+
+
+def display_title(product, lang="en"):
+    """The title shown on the page: cleaned, never invented.
+
+    Top sellers use their hand-cleaned override (English only, so an
+    Arabic title stays Arabic); everything else goes through
+    clean_title(). Falls back to the raw title when there is nothing
+    to clean.
+    """
+    product = product or {}
+    if lang == "en":
+        override = TITLE_OVERRIDES.get(product.get("id"))
+        if override:
+            return override
+    return clean_title(product.get("title") or product.get("name") or "")
+
+
 def product_meta_description(product):
     """One-sentence meta description from real product data only.
 

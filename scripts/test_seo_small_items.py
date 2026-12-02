@@ -9,10 +9,11 @@ WebSite SearchAction).
      homepage lastmod = latest product date; about/privacy have none.
   3. product <title> shortened to ~60 chars (word boundary) and the
      meta description a real sentence from real data (short name +
-     price + discount % + rating); the full title stays visible on
-     the page itself.
+     price + discount % + rating); the cleaned display title (see
+     seo.display_title) is what shows on the page itself.
   4. BreadcrumbList JSON-LD on product pages (Home > Category > Product).
-  5. WebSite JSON-LD with SearchAction on the homepage (?q= search).
+  5. WebSite JSON-LD (name + url, no retired SearchAction) plus an
+     Organization block (logo + sameAs socials) on the homepage.
   6. image sitemap: <image:image><image:loc> per product with a real
      image_url; XML stays valid.
 
@@ -67,6 +68,70 @@ class TestShortTitle(unittest.TestCase):
 
     def test_exact_limit_unchanged(self):
         self.assertEqual(seo_mod.short_title("X" * 45), "X" * 45)
+
+
+class TestCleanTitle(unittest.TestCase):
+    def test_strips_quantity_prefix(self):
+        self.assertEqual(
+            seo_mod.clean_title("1 Pc Vintage Artistic Metal Bookmark"),
+            "Vintage Artistic Metal Bookmark")
+        self.assertEqual(
+            seo_mod.clean_title("1/3Pairs Professional Sports Socks"),
+            "Professional Sports Socks")
+        self.assertEqual(
+            seo_mod.clean_title("1-10pcs Fountain Pen Filler"),
+            "Fountain Pen Filler")
+
+    def test_strips_leading_for(self):
+        self.assertEqual(
+            seo_mod.clean_title(
+                "For Magsafe Strong Magnetic Ring Phone Holder"),
+            "Magsafe Strong Magnetic Ring Phone Holder")
+
+    def test_strips_trailing_year_spam(self):
+        self.assertEqual(
+            seo_mod.clean_title("Y2K Faux Fur Hoodie 2025 new"),
+            "Y2K Faux Fur Hoodie")
+
+    def test_clean_title_unchanged(self):
+        self.assertEqual(
+            seo_mod.clean_title("Silicone Suction Phone Holder Mat"),
+            "Silicone Suction Phone Holder Mat")
+        self.assertEqual(seo_mod.clean_title(""), "")
+        self.assertEqual(seo_mod.clean_title(None), "")
+
+
+class TestDisplayTitle(unittest.TestCase):
+    def test_override_uses_only_raw_title_words(self):
+        product = {
+            "id": "silicone-suction-phone-holder-mat-"
+                  "multifunctional-suction-cu",
+            "title": "Silicone Suction Phone Holder Mat "
+                     "Multifunctional Suction Cup Wall Stand"}
+        display = seo_mod.display_title(product)
+        self.assertEqual(display, "Silicone Suction Phone Holder Mat")
+        # Every word of the override appears in the raw title.
+        for word in display.split():
+            self.assertIn(word.lower(), product["title"].lower())
+
+    def test_override_english_only(self):
+        # _apply_pricing localizes first, so by the time display_title
+        # runs the Arabic title is already in "title" — the English
+        # override must not replace it.
+        product = {
+            "id": "silicone-suction-phone-holder-mat-"
+                  "multifunctional-suction-cu",
+            "title": "حصيرة هاتف سيليكون"}
+        self.assertEqual(
+            seo_mod.display_title(product, lang="ar"),
+            "حصيرة هاتف سيليكون")
+
+    def test_falls_back_to_clean_title(self):
+        self.assertEqual(
+            seo_mod.display_title(
+                {"id": "unknown-id",
+                 "title": "1 Pc Vintage Artistic Metal Bookmark"}),
+            "Vintage Artistic Metal Bookmark")
 
 
 class TestMetaDescription(unittest.TestCase):
@@ -194,14 +259,26 @@ def _worker_render_home():
         else:
             assert ("lang=" + code) in href, href
 
-    # 5. WebSite JSON-LD with SearchAction.
+    # 5. WebSite JSON-LD (name + url) with NO retired SearchAction
+    # (Google retired the sitelinks search box in Nov 2024), plus an
+    # Organization block (logo + sameAs socials).
     sites = [b for b in _json_ld_blocks(html) if b.get("@type") == "WebSite"]
     assert len(sites) == 1, "WebSite blocks: %d" % len(sites)
-    action = sites[0]["potentialAction"]
-    assert action["@type"] == "SearchAction", action
-    assert action["target"]["urlTemplate"] == (
-        VERCEL + "/?q={search_term_string}"), action["target"]
-    assert action["query-input"] == "required name=search_term_string"
+    assert sites[0].get("name") == "Home Shopping", sites[0]
+    assert sites[0].get("url") == VERCEL + "/", sites[0]
+    assert "potentialAction" not in sites[0], sites[0]
+    orgs = [b for b in _json_ld_blocks(html)
+            if b.get("@type") == "Organization"]
+    assert len(orgs) == 1, "Organization blocks: %d" % len(orgs)
+    assert orgs[0].get("name") == "Home Shopping", orgs[0]
+    assert orgs[0].get("url") == VERCEL + "/", orgs[0]
+    assert orgs[0].get("logo") == VERCEL + "/static/app-logo-512.png", orgs[0]
+    assert set(orgs[0].get("sameAs", [])) == {
+        "https://homeshopping-deals.blogspot.com",
+        "https://www.youtube.com/@TalesWithoutBordertv",
+        "https://www.pinterest.com/homeshopping0015/",
+        "https://www.tiktok.com/@shopping.house74",
+    }, orgs[0].get("sameAs")
 
 
 def _worker_render_product():
@@ -248,8 +325,13 @@ def _worker_render_product():
         assert ("%g%% positive feedback"
                 % product["feedback_rate"]) in desc, desc
         assert "rated " not in desc, desc
-    # The full title stays visible on the page itself (breadcrumb / data).
-    assert product["title"] in html, "full title not visible on page"
+    # The cleaned display title is what shows on the page itself
+    # (breadcrumb / data attributes / H1) — the keyword-stuffed raw
+    # title is never rendered.
+    display = seo_mod.display_title(product)
+    assert display in html, "display title not visible on page"
+    assert product["title"] not in html or display == product["title"], \
+        "raw keyword-stuffed title leaked onto the page"
 
     # 4. BreadcrumbList JSON-LD: Home > Category > Product.
     crumbs = [b for b in _json_ld_blocks(html)
@@ -264,7 +346,7 @@ def _worker_render_product():
     assert items[1]["item"] == (
         VERCEL + "/category/" + urllib.parse.quote(
             product["category"], safe="")), items[1]
-    assert items[2]["name"] == product["title"], items[2]
+    assert items[2]["name"] == display, items[2]
     assert items[2]["item"] == (
         VERCEL + "/product/" + product["id"]), items[2]
 

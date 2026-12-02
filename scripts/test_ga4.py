@@ -76,6 +76,39 @@ class Ga4Test(unittest.TestCase):
         self.assertIn(MEASUREMENT_ID, resp.get_data(as_text=True))
         self.assertIn("gtag('config'", resp.get_data(as_text=True))
 
+    def test_go_page_fires_affiliate_click_event(self):
+        # The store's only conversion is the outbound affiliate click:
+        # the /go disclosure form must carry the id + data attributes,
+        # and store.js must fire a GA4 affiliate_click on submit
+        # (beacon transport, guarded when gtag is blocked).
+        import json
+
+        products_path = os.path.join(BASE_DIR, "data", "products.json")
+        with open(products_path, encoding="utf-8") as fh:
+            catalog = json.load(fh)
+        products = catalog.get("products", catalog)
+        self.assertTrue(products, "no products in products.json")
+        product_id = products[0]["id"]
+        resp = self.client.get("/go/" + product_id)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn('id="goContinueForm"', html)
+        self.assertIn('data-product-id="%s"' % product_id, html)
+        self.assertIn("data-price=", html)
+        js = self.client.get("/static/js/store.js").get_data(as_text=True)
+        self.assertIn("affiliate_click", js)
+        self.assertIn("transport_type", js)
+        self.assertIn("beacon", js)
+
+    def test_llms_txt_serves(self):
+        resp = self.client.get("/llms.txt")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/plain", resp.content_type)
+        body = resp.get_data(as_text=True)
+        self.assertIn("Home Shopping", body)
+        self.assertIn("https://home-shopping-opal.vercel.app/", body)
+        self.assertIn("homeshopping-deals.blogspot.com", body)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

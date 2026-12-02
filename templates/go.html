@@ -18,7 +18,7 @@
         <span style="display:block;margin-top:8px;font-size:12px;color:#888">{{ t('go_destination')|format(product['affiliate_url']) }}</span>
       </div>
 
-      <form action="{{ url_for('go_continue', product_id=product['id']) }}" method="post">
+      <form id="goContinueForm" action="{{ url_for('go_continue', product_id=product['id']) }}" method="post" data-product-id="{{ product['id'] }}" data-price="{{ product['price_usd'] }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% if ref %}<input type="hidden" name="ref" value="{{ ref }}">{% endif %}
         <button class="btn red" type="submit">{{ t('go_continue') }}</button>

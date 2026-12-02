@@ -689,4 +689,23 @@
     box.addEventListener("mouseleave", start);
     start();
   });
+
+  /* GA4: the store's only conversion is the outbound affiliate click
+     — the visitor pressing "Continue to AliExpress" on the /go
+     disclosure page. Fire once, on submit, with beacon transport so
+     the hit survives the redirect navigation. Guarded: if gtag is
+     blocked (ad blocker) the form still submits normally. */
+  var goForm = document.getElementById("goContinueForm");
+  if (goForm) {
+    goForm.addEventListener("submit", function () {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "affiliate_click", {
+          product_id: goForm.getAttribute("data-product-id") || "",
+          value: parseFloat(goForm.getAttribute("data-price")) || 0,
+          currency: "USD",
+          transport_type: "beacon"
+        });
+      }
+    });
+  }
 })();

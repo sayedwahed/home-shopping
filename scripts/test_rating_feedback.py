@@ -452,19 +452,22 @@ def _worker_rating_filter():
         " LIMIT 1").fetchone()
     conn.close()
     assert good is not None and bad is not None, "need a good and a bad row"
+    good, bad = dict(good), dict(bad)
 
     # Page through the whole filtered list: the good product must be
-    # there, the sub-90 feedback product must not.
+    # there, the sub-90 feedback product must not. Titles are compared
+    # by display title — that is what the page renders.
+    import seo as seo_mod
     seen_good = False
     page = 1
     while page <= 20:
         resp = client.get("/?rating=4.5&page=%d" % page, base_url=VERCEL)
         assert resp.status_code == 200, resp.status_code
         html = resp.get_data(as_text=True)
-        assert bad["title"] not in html, (
+        assert seo_mod.display_title(bad) not in html, (
             "sub-90 product %s leaked into rating filter page %d"
             % (bad["id"], page))
-        if good["title"] in html:
+        if seo_mod.display_title(good) in html:
             seen_good = True
         if 'page=%d' % (page + 1) not in html:
             break
