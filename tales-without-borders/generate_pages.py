@@ -44,17 +44,17 @@ VIDEOS = [
     {
         "slug": "gentle-night-rain",
         "kind": "relaxation",
-        "title": "3 Hours of Gentle Night Rain | Rain Sounds for Sleeping \u2013 Dark Screen, No Ads",
+        "title": "3 Hours of Gentle Night Rain | Rain Sounds for Sleeping \u2013 Dark Screen to Beat Insomnia \u2013 No Ads",
         "url": "https://youtu.be/8WsnrSiOyfQ",
         "date": "2026-12-01",
         "desc_en": (
-            "3 hours of gentle night rain to help you fall asleep fast and stay asleep. "
-            "Pure rain sounds on a dark screen \u2014 no music, no voice, no ads, no sudden sounds. "
-            "Just soft, steady rain all night long. Perfect for deep sleep, insomnia, studying, "
-            "reading, meditation, or simply relaxing after a long day. Put your phone face down, "
-            "close your eyes, and let the rain do the rest. \U0001f327\ufe0f\U0001f634\n\n"
-            "\U0001f3a7 Best with headphones or a speaker at low volume.\n\n"
-            "\U0001f319 Dark screen \u2014 no bright light to disturb your sleep."
+            "Fall asleep fast to the gentle sound of night rain on a dark screen. "
+            "The steady rhythm of the rain masks background noise and helps you drift into deep, "
+            "restful sleep.\n\n"
+            "Perfect for: sleeping, relaxation, studying, reading, meditation.\n\n"
+            "No music, no voice, no ads \u2014 just pure rain sounds.\n\n"
+            "More relaxing sounds on this channel: Crackling Fireplace (1 hour): "
+            "https://youtu.be/25vuf9LWZY0"
         ),
         "desc_ar": (
             "\u0623\u0635\u0648\u0627\u062a \u0645\u0637\u0631 \u0647\u0627\u062f\u0626 \u0644\u0645\u062f\u0629 3 \u0633\u0627\u0639\u0627\u062a "
@@ -71,17 +71,16 @@ VIDEOS = [
     {
         "slug": "crackling-fireplace",
         "kind": "relaxation",
-        "title": "1 Hour of Crackling Fireplace | Fire Sounds for Sleeping & Relaxation \u2013 No Ads",
+        "title": "1 Hour of Crackling Fireplace Sounds for Sleeping | Cozy Fire Sounds to Fall Asleep \u2013 No Ads",
         "url": "https://youtu.be/25vuf9LWZY0",
         "date": "2026-12-01",
         "desc_en": (
-            "1 hour of a real crackling fireplace to help you fall asleep fast and stay asleep. "
-            "Pure fire sounds and warm flickering flames \u2014 no music, no voice, no ads, no sudden sounds. "
-            "Just a cozy fire burning all hour long. Perfect for deep sleep, insomnia, studying, reading, "
-            "meditation, or simply relaxing after a long day. Put your phone down, close your eyes, and let "
-            "the fire do the rest. \U0001f525\U0001f634\n\n"
-            "\U0001f3a7 Best with headphones or a speaker at low volume.\n\n"
-            "\U0001f525 Real fire footage \u2014 a cozy fireplace, crackling logs and glowing embers."
+            "Fall asleep to the warm crackling of a real fireplace. The soft pops and crackles of "
+            "burning logs create a cozy atmosphere perfect for deep sleep and relaxation.\n\n"
+            "Perfect for: sleeping, relaxation, studying, reading, meditation, cozy winter evenings.\n\n"
+            "No music, no voice, no ads \u2014 just pure fire sounds.\n\n"
+            "More relaxing sounds on this channel: Gentle Night Rain (3 hours): "
+            "https://youtu.be/8WsnrSiOyfQ"
         ),
         "desc_ar": (
             "\u0623\u0635\u0648\u0627\u062a \u0645\u0648\u0642\u062f \u0645\u0634\u062a\u0639\u0644 \u0644\u0645\u062f\u0629 \u0633\u0627\u0639\u0629 "
