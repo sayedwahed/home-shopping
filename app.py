@@ -631,7 +631,7 @@ def create_app():
             total_pages=total_pages,
             total=total,
             new_ids=new_ids,
-            new_today=new_today,
+            new_today=len(new_today),
             new_week=len(new_ids),
             newest=newest,
             show_newest=show_newest,

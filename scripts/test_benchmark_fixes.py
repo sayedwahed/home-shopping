@@ -149,6 +149,13 @@ def _worker_render_home():
     m = re.search(r"(\d+) new deals this week", html)
     assert m, "freshness line missing"
     assert int(m.group(1)) >= 0
+    # "Added today" is a COUNT, never a raw set/dict repr: the route
+    # must pass len(new_today), not the set itself.
+    if "added today" in html:
+        assert re.search(r"(\d+) added today", html), \
+            "today count is not a number"
+        assert "{'" not in html.split("added today")[0][-200:], \
+            "set repr leaked into freshness line"
     assert "Prices checked daily" in html
     # "How we pick" block: title + all four real checks + About link.
     assert "How we pick every deal" in html
