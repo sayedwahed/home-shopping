@@ -357,6 +357,13 @@ def _worker_render_product():
     assert products[0]["offers"]["price"] == (
         "%.2f" % product["price_usd"])
 
+    # The description must not leak the raw title either: description_en
+    # is the raw title repeated verbatim for most products, so the
+    # rendered description (visible <p class="desc"> + Product JSON-LD)
+    # is the cleaned display title.
+    assert products[0].get("description") == display, (
+        products[0].get("description"), display)
+
 
 def _worker_sitemap():
     # Import the app first: it seeds the temp DB from products.json.

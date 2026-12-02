@@ -403,8 +403,18 @@ def create_app():
             # The raw title stays in the DB/products.json; only the
             # rendered title is cleaned, and only from words the raw
             # title already has (see seo.display_title).
-            d["title"] = seo_mod.display_title(
+            raw_title = d.get("title") or ""
+            display = seo_mod.display_title(
                 d, getattr(g, "lang", "en"))
+            d["title"] = display
+            # The description is usually the raw title repeated
+            # verbatim (113/116 products) — without this the stuffed
+            # title leaks back onto the page via the visible
+            # description and the Product JSON-LD. Only the leading
+            # raw-title portion is replaced; any extra sentences stay.
+            desc = d.get("description") or ""
+            if desc and raw_title and desc.startswith(raw_title):
+                d["description"] = display + desc[len(raw_title):]
             out.append(d)
         return out
 
