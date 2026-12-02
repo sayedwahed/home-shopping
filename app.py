@@ -1175,8 +1175,27 @@ def create_app():
     @app.route("/confirm/<token>")
     def confirm_subscription(token):
         stamp = datetime.now(timezone.utc).isoformat()
+        row = store_db.get_subscriber_by_token_hash(
+            g.db, mail_mod.hash_token(token))
         ok = store_db.confirm_subscriber(g.db, mail_mod.hash_token(token), stamp)
         if ok:
+            # Welcome mail (best-effort — it never blocks the
+            # confirmation page): only when SMTP is configured, and
+            # only to the address that has just been confirmed. The
+            # same token doubles as the one-click unsubscribe token.
+            if row is not None and mail_mod.smtp_configured():
+                unsub_url = _base_url() + url_for("unsubscribe", token=token)
+                mail_mod.send_mail(
+                    row["email"],
+                    "Welcome to Home Shopping — your deal alerts are on",
+                    "Hi,\n\nThanks for confirming your Home Shopping "
+                    "subscription. You will get one short email when a "
+                    "great deal lands — new deals every day, prices in "
+                    "USD, no spam.\n\n"
+                    "Shop the latest deals any time:\n%s\n\n"
+                    "Unsubscribe any time: %s\n"
+                    % (_base_url(), unsub_url),
+                )
             return render_template(
                 "message.html", title=i18n_mod.t(g.lang, "confirm_ok_title"),
                 message=i18n_mod.t(g.lang, "confirm_ok_msg"),

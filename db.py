@@ -739,6 +739,26 @@ def unsubscribe_subscriber(conn, token_hash, stamp):
     return True
 
 
+def set_unsubscribe_token(conn, email, token_hash, token_expires_at):
+    """Refresh only the unsubscribe token for a subscriber.
+
+    Used when a newsletter is sent: each mailing carries a fresh
+    one-click unsubscribe link. The ``confirmed`` flag is NEVER
+    touched here — a confirmed subscriber stays confirmed.
+    Returns the row, or None when the address is unknown.
+    """
+    row = get_subscriber_by_email(conn, email)
+    if row is None:
+        return None
+    conn.execute(
+        "UPDATE subscribers SET token_hash = ?, token_expires_at = ? "
+        "WHERE email = ?",
+        (token_hash, token_expires_at, email),
+    )
+    conn.commit()
+    return get_subscriber_by_email(conn, email)
+
+
 def count_subscribers(conn, confirmed_only=False):
     sql = "SELECT COUNT(*) AS n FROM subscribers"
     if confirmed_only:
