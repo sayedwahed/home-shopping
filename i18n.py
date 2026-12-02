@@ -144,6 +144,26 @@ STRINGS = {
         "es": "Los enlaces son enlaces de afiliado. Es posible que ganemos una comisión cuando compres, sin costo adicional para ti. Los precios pueden cambiar en AliExpress.",
         "ar": "الروابط روابط إحالة. قد نحصل على عمولة عند الشراء من غير أي تكلفة إضافية عليك. الأسعار تتغير في AliExpress.",
     },
+    # --- cookie consent (Consent Mode v2, Option B — Sayed's choice
+    # 2026-12-02) ------------------------------------------------------
+    "consent_text": {
+        "en": "We use cookies for analytics — to see which deals visitors love — and nothing else. No ads, no selling your data.",
+        "fr": "Nous utilisons des cookies pour l'analyse — pour voir quelles offres plaisent aux visiteurs — et rien d'autre. Pas de publicité, pas de vente de vos données.",
+        "es": "Usamos cookies para analítica — para ver qué ofertas les gustan a los visitantes — y nada más. Sin anuncios, sin vender tus datos.",
+        "ar": "نستخدم ملفات تعريف الارتباط للتحليلات — لنعرف أي العروض تعجب الزوار — ولا شيء غير ذلك. لا إعلانات، ولا نبيع بياناتك.",
+    },
+    "consent_accept": {
+        "en": "Accept",
+        "fr": "Accepter",
+        "es": "Aceptar",
+        "ar": "موافق",
+    },
+    "consent_decline": {
+        "en": "Decline",
+        "fr": "Refuser",
+        "es": "Rechazar",
+        "ar": "رفض",
+    },
     "drawer_title": {
         "en": "Shopping Cart",
         "fr": "Panier",

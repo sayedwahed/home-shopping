@@ -131,5 +131,86 @@ class Ga4Test(unittest.TestCase):
         self.assertIn("homeshopping-deals.blogspot.com", body)
 
 
+class ConsentBannerTest(unittest.TestCase):
+    """Cookie-consent banner, Consent Mode v2 (Option B, Sayed 2026-12-02).
+
+    The banner must gate GA4: analytics_storage denied by default,
+    granted only after the visitor taps Accept; Decline leaves it
+    denied; the choice persists in localStorage so the banner does not
+    reappear on every visit.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from app import app as flask_app
+
+        cls.client = flask_app.test_client()
+
+    def test_homepage_has_banner_markup_en(self):
+        # ?lang=en forces English: an earlier test may have set the
+        # language cookie to fr/ar on this shared test client.
+        resp = self.client.get("/?lang=en")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn('id="consentBanner"', html)
+        self.assertIn('id="consentAccept"', html)
+        self.assertIn('id="consentDecline"', html)
+        self.assertIn("/static/js/consent.js", html)
+        self.assertIn(
+            "We use cookies for analytics", html,
+        )
+        self.assertIn("No ads, no selling your data", html)
+        self.assertIn(">Accept<", html)
+        self.assertIn(">Decline<", html)
+        # Hidden by default; consent.js unhides it only with no choice.
+        self.assertIn('class="consent-banner hidden"', html)
+
+    def test_banner_translated_fr_and_ar(self):
+        fr = self.client.get("/?lang=fr").get_data(as_text=True)
+        # Jinja autoescape turns the apostrophe into &#39; in the HTML.
+        self.assertIn("Nous utilisons des cookies pour l&#39;analyse", fr)
+        self.assertIn("Pas de publicité", fr)
+        self.assertIn(">Accepter<", fr)
+        self.assertIn(">Refuser<", fr)
+        ar = self.client.get("/?lang=ar").get_data(as_text=True)
+        self.assertIn("نستخدم ملفات تعريف الارتباط للتحليلات", ar)
+        self.assertIn(">موافق<", ar)
+        self.assertIn(">رفض<", ar)
+
+    def test_ga4_js_defaults_to_denied_before_config(self):
+        js = self.client.get("/static/js/ga4.js").get_data(as_text=True)
+        self.assertIn("gtag('consent', 'default'", js)
+        self.assertIn("analytics_storage: 'denied'", js)
+        self.assertIn("ad_storage: 'denied'", js)
+        # Default-denied MUST come before 'config' — otherwise the
+        # first page view would be measured before consent.
+        self.assertLess(
+            js.index("gtag('consent', 'default'"),
+            js.index("gtag('config'"),
+        )
+        # A stored "granted" choice is restored before config too.
+        self.assertIn("hs-consent", js)
+        self.assertIn(
+            "gtag('consent', 'update', {analytics_storage: 'granted'})",
+            js,
+        )
+
+    def test_consent_js_serves_and_persists_choice(self):
+        resp = self.client.get("/static/js/consent.js")
+        self.assertEqual(resp.status_code, 200)
+        js = resp.get_data(as_text=True)
+        self.assertIn("hs-consent", js)
+        self.assertIn("localStorage", js)
+        self.assertIn("consentAccept", js)
+        self.assertIn("consentDecline", js)
+        self.assertIn(
+            "gtag(\"consent\", \"update\", {analytics_storage: \"granted\"})",
+            js,
+        )
+        # Decline must NOT grant anything: only one consent update in
+        # the file, and it is the Accept path.
+        self.assertEqual(js.count('consent", "update"'), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
