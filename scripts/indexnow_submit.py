@@ -13,9 +13,12 @@ How it works:
     Flask route in app.py, same pattern as the TikTok verification
     file). The key is a public verification token, NOT a secret.
   * This script POSTs {"host", "key", "keyLocation", "urlList"} to
-    https://api.indexnow.org/indexnow.json. HTTP 200 = accepted.
-    URLs are sent in chunks of 10,000 (the protocol limit); the
-    store has ~136, so one request covers everything.
+    the IndexNow endpoint. HTTP 200/202 = accepted. Two endpoints
+    are tried in order (api.indexnow.org, then www.bing.com/indexnow)
+    because the first can return Bing's generic outage page while
+    the second accepts the same payload. URLs are sent in chunks
+    of 10,000 (the protocol limit); the store has ~136, so one
+    request covers everything.
   * Modes: --sitemap fetches the LIVE sitemap and submits every URL
     (catch-up: everything live right now); --urls submits explicit
     URLs (used by the finder hook for newly added products);
@@ -45,7 +48,13 @@ BASE = "https://" + HOST
 # https://home-shopping-opal.vercel.app/<KEY>.txt by app.py.
 KEY = "05471208ef0cb88a9f51039d90a5d292"
 KEY_LOCATION = "%s/%s.txt" % (BASE, KEY)
+# Both IndexNow endpoints accept the same payload. api.indexnow.org
+# is tried first; www.bing.com/indexnow is the fallback — on
+# 2026-12-02 the first returned Bing's generic outage page (HTTP 400)
+# while the second accepted the identical submission (HTTP 202).
 API_URL = "https://api.indexnow.org/indexnow.json"
+API_URLS = (API_URL, "https://www.bing.com/indexnow")
+ACCEPTED_STATUSES = (200, 202)
 MAX_URLS_PER_REQUEST = 10000
 _SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
@@ -63,33 +72,46 @@ def build_payload(urls):
 def submit_urls(urls, opener=None):
     """Submit URLs to IndexNow. Returns (ok, status, detail).
 
-    `opener` is injectable for tests (defaults to urlopen). A chunk
-    is accepted only on HTTP 200; anything else (400 bad key/URL,
-    403 key file missing, 429 too many) fails that chunk. An empty
-    list is a no-op success.
+    `opener` is injectable for tests (defaults to urlopen). Each
+    chunk is POSTed to the IndexNow endpoints in order until one
+    accepts it (HTTP 200 or 202); a chunk is accepted only then.
+    Anything else (400 bad key/URL, 403 key file missing, 429 too
+    many) fails that chunk. An empty list is a no-op success.
     """
     urls = [u for u in dict.fromkeys(urls) if u]
     if not urls:
         return True, 200, "nothing to submit"
     opener = opener or urllib.request.urlopen
+    last_status = 200
     for start in range(0, len(urls), MAX_URLS_PER_REQUEST):
         chunk = urls[start:start + MAX_URLS_PER_REQUEST]
         body = json.dumps(build_payload(chunk)).encode("utf-8")
-        req = urllib.request.Request(
-            API_URL, data=body,
-            headers={"Content-Type": "application/json; charset=utf-8"},
-            method="POST")
-        try:
-            with opener(req) as resp:
-                status = resp.status
-                detail = resp.read().decode("utf-8", "replace")[:200]
-        except urllib.error.HTTPError as exc:
-            return False, exc.code, exc.read().decode("utf-8", "replace")[:200]
-        except urllib.error.URLError as exc:
-            return False, 0, "network error: %s" % exc.reason
-        if status != 200:
-            return False, status, detail
-    return True, 200, "submitted %d URL(s)" % len(urls)
+        accepted = False
+        last = (False, 0, "no endpoint tried")
+        for api_url in API_URLS:
+            req = urllib.request.Request(
+                api_url, data=body,
+                headers={"Content-Type": "application/json; charset=utf-8"},
+                method="POST")
+            try:
+                with opener(req) as resp:
+                    status = resp.status
+                    detail = resp.read().decode("utf-8", "replace")[:200]
+            except urllib.error.HTTPError as exc:
+                last = (False, exc.code,
+                        exc.read().decode("utf-8", "replace")[:200])
+                continue
+            except urllib.error.URLError as exc:
+                last = (False, 0, "network error: %s" % exc.reason)
+                continue
+            if status in ACCEPTED_STATUSES:
+                last_status = status
+                accepted = True
+                break
+            last = (False, status, detail)
+        if not accepted:
+            return last
+    return True, last_status, "submitted %d URL(s)" % len(urls)
 
 
 def urls_from_sitemap(xml_text):

@@ -139,6 +139,34 @@ class TestSubmit(unittest.TestCase):
                          ["https://home-shopping-opal.vercel.app/deals"])
         self.assertEqual(seen[0].full_url, ix.API_URL)
 
+    def test_submit_202_accepted(self):
+        def opener(req):
+            return _FakeResponse(202, b"")
+
+        ok, status, _detail = ix.submit_urls(
+            ["https://home-shopping-opal.vercel.app/"], opener=opener)
+        self.assertTrue(ok)
+        self.assertEqual(status, 202)
+
+    def test_submit_falls_back_to_bing(self):
+        # api.indexnow.org returns Bing's outage page (HTTP 400) while
+        # www.bing.com/indexnow accepts the same payload (HTTP 202).
+        tried = []
+
+        def opener(req):
+            tried.append(req.full_url)
+            if "api.indexnow.org" in req.full_url:
+                raise urllib.error.HTTPError(
+                    req.full_url, 400, "Bad Request", {},
+                    io.BytesIO(b"outage page"))
+            return _FakeResponse(202, b"")
+
+        ok, status, _detail = ix.submit_urls(
+            ["https://home-shopping-opal.vercel.app/"], opener=opener)
+        self.assertTrue(ok)
+        self.assertEqual(status, 202)
+        self.assertEqual(tried, list(ix.API_URLS))
+
     def test_submit_http_error(self):
         def opener(req):
             raise urllib.error.HTTPError(
