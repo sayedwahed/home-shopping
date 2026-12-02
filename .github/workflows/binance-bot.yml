@@ -44,7 +44,8 @@ on:
   # blocks US runners, so the every-30-min schedule only produced failing
 # runs (e.g. 2026-12-01 06:36 UTC) and burned free minutes. Bot runs on
     # Termux on the phone instead. Manual runs still available:
-  workflow_dispatch:  # تشغيل يدوي من تبويب Actions
+      workflow_dispatch:  # تشغيل يدوي من تبويب Actions
+  
 # منع تشغيلين متداخلين في نفس الوقت حتى لا تتكرر الصفقات
 # Prevent overlapping runs so the same signal never opens twice
 concurrency:
