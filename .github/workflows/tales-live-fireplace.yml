@@ -1,0 +1,34 @@
+name: Tales Fireplace Live
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: 'Stream duration in minutes (max 350)'
+        required: false
+        default: '350'
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Stream fireplace loop to YouTube
+        env:
+          STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
+        run: |
+          if [ -z "$STREAM_KEY" ]; then
+            echo "ERROR: YOUTUBE_STREAM_KEY secret is missing"
+            exit 1
+          fi
+          DUR="${{ inputs.duration_minutes }}"
+          DUR="${DUR:-350}"
+          echo "Streaming for ${DUR} minutes..."
+          timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
+            -i assets/live/fireplace-loop-84s.mp4 \
+            -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" \
+            || true
+          echo "Stream finished"
