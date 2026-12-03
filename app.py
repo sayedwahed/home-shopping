@@ -222,6 +222,78 @@ def _tiktok_error(payload, fallback):
     return fallback
 
 
+class _LazyCsrfToken:
+    """CSRF token computed only when a template actually renders it.
+
+    Creating the token writes the Flask session, which sets a session
+    cookie — and a response carrying Set-Cookie is never edge-cached.
+    Most pages (product, category, info) render no form, so they must
+    not pay for a token: the token is created only when a template
+    renders {{ csrf_token }} (subscribe form, /go form, admin forms).
+    Truthiness never creates it. The token itself is URL-safe
+    (secrets.token_urlsafe), so rendering it unescaped is safe.
+    """
+
+    __slots__ = ("_token",)
+
+    def __init__(self):
+        self._token = None
+
+    def _get(self):
+        if self._token is None:
+            self._token = security.get_csrf_token()
+        return self._token
+
+    def __str__(self):
+        return self._get()
+
+    def __html__(self):
+        return self._get()
+
+    def __bool__(self):
+        return True
+
+
+# Paths whose GET 200 responses may be edge-cached (see
+# _is_edge_cacheable): public pages with no form and no per-visitor
+# state. Homepage, /deals, /go, /subscribe, /confirm, /unsubscribe
+# and /admin are deliberately NOT here — a cached page would carry a
+# stale CSRF token and break their forms.
+_EDGE_CACHEABLE_PATHS = (
+    "/about",
+    "/faq",
+    "/privacy",
+    "/terms",
+    "/sitemap.xml",
+    "/merchant-feed.xml",
+    "/robots.txt",
+    "/llms.txt",
+)
+_EDGE_CACHEABLE_PREFIXES = ("/product/", "/category/")
+
+
+def _is_edge_cacheable(request, resp):
+    """True when this response may carry an edge-cache Cache-Control.
+
+    Only anonymous default-English GET 200s: any ?lang= choice or
+    hs_lang cookie bypasses the cache (the cached variant is the
+    English one), and any Set-Cookie on the response disqualifies it
+    (a session cookie means the page was personalised).
+    """
+    if request.method != "GET" or resp.status_code != 200:
+        return False
+    if "lang" in request.args:
+        return False
+    if i18n_mod.COOKIE in request.cookies:
+        return False
+    if "Set-Cookie" in resp.headers:
+        return False
+    path = request.path
+    if path in _EDGE_CACHEABLE_PATHS:
+        return True
+    return any(path.startswith(p) for p in _EDGE_CACHEABLE_PREFIXES)
+
+
 def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get(
@@ -243,9 +315,15 @@ def create_app():
         g.db = store_db.connect()
         # UI language: ?lang= wins, then the hs_lang cookie, else English.
         g.lang, g.lang_from_param = i18n_mod.resolve_locale(request)
-        # Country detection: once per session, country code only.
-        if "country" not in session:
-            session["country"] = geo.detect_country(geo.client_ip(request))
+        # Country: read-only from here on. We used to ask ip-api.com
+        # for the country on every new session — up to +2s on a first
+        # page view, and it forced a session cookie onto every first
+        # response, which blocks edge caching. The country is only
+        # ever an analytics tag on recorded clicks, and nothing on a
+        # plain page view needs it — so no lookup happens here any
+        # more. Clicks keep whatever country the session already has,
+        # else the default (see go_continue). Privacy page updated
+        # to match (2026-12-03).
         g.locale = geo.active_locale()
         g.country = session.get("country", geo.DEFAULT_COUNTRY)
 
@@ -310,6 +388,18 @@ def create_app():
                 i18n_mod.COOKIE, lang_param,
                 max_age=365 * 24 * 3600, path="/",
                 samesite="Lax", httponly=True)
+        # Edge caching (2026-12-03, free speed fix): the Vercel edge
+        # may serve these public GET pages for 1h (stale-while-
+        # revalidate 1d), so repeat visits and crawlers skip the slow
+        # serverless cold start (measured 1.7-2.1s TTFB warm, 20-37s
+        # spikes cold). Only the anonymous default-English variant is
+        # cached — see _is_edge_cacheable; pages with forms are never
+        # cached, so a cached page never carries a stale CSRF token.
+        if _is_edge_cacheable(request, resp):
+            resp.headers["Cache-Control"] = (
+                "public, s-maxage=3600, stale-while-revalidate=86400"
+            )
+            resp.headers["Vary"] = "Cookie"
         return resp
 
     @app.context_processor
@@ -323,7 +413,11 @@ def create_app():
             # Vercel on Vercel, localhost on localhost, but the
             # PythonAnywhere mirror points at the Vercel store.
             "canonical_base": _canonical_base(),
-            "csrf_token": security.get_csrf_token(),
+            # Lazy token (2026-12-03): creating it eagerly writes the
+            # session on EVERY page render, which sets a session cookie
+            # and blocks edge caching. Only the pages that render a
+            # form (subscribe, /go, admin) ever need one.
+            "csrf_token": _LazyCsrfToken(),
             # VAPID public key is public by design; empty when push is off.
             "vapid_public_key": os.environ.get("VAPID_PUBLIC_KEY", ""),
             # i18n: t('key') in templates, current language + direction,
@@ -1008,7 +1102,10 @@ def create_app():
             product_id,
             ref or None,
             geo.ip_hash(geo.client_ip(request)),
-            session.get("country", geo.DEFAULT_COUNTRY),
+            # None when unknown (2026-12-03): the store no longer looks
+            # the country up, and a fake default ("US") would poison
+            # the top-countries report. NULL is filtered out there.
+            session.get("country"),
             stamp,
         )
         return redirect(product["affiliate_url"], code=302)
@@ -1242,7 +1339,7 @@ def create_app():
         stamp = datetime.now(timezone.utc).isoformat()
         store_db.save_push_subscription(
             g.db, endpoint, keys.get("p256dh"), keys.get("auth"),
-            session.get("country", geo.DEFAULT_COUNTRY), stamp)
+            session.get("country"), stamp)  # None when unknown, see above
         return jsonify({"status": "ok"})
 
     @app.route("/api/push/unsubscribe", methods=["POST"])

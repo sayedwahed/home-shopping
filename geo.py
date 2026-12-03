@@ -6,11 +6,15 @@ USD-ONLY prices and no currency conversion. The locale registry below
 is kept for the geo/currency framework only; the UI language is
 resolved per request in app.py via i18n.resolve_locale().
 
-Privacy: the visitor's country is detected via ip-api.com
-(http://ip-api.com/json/ — free, no key). Only the country code is kept
-(in the session). The full IP is NEVER stored anywhere; only a SHA-256
-hash of it is recorded in the clicks table, and only when the visitor
-explicitly presses "Continue to AliExpress".
+Privacy: the visitor's country is NOT looked up any more (2026-12-03).
+detect_country() below (ip-api.com, free, no key) is kept for scripts
+and compatibility, but the request path never calls it: it cost up to
++2s on first page views and forced a session cookie that blocked edge
+caching, while the country was only an analytics tag on clicks. Clicks
+now store no location at all (NULL country). The full IP is NEVER
+stored anywhere; only a SHA-256 hash of it is recorded in the clicks
+table, and only when the visitor explicitly presses
+"Continue to AliExpress".
 """
 
 import hashlib

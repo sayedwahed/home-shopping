@@ -27,7 +27,15 @@
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
-<meta name="csrf-token" content="{{ csrf_token }}">
+{# No <meta name="csrf-token"> here on purpose (2026-12-03): rendering
+   {{ csrf_token }} on every page would create a session token — and a
+   session cookie — on pages that render no form, which blocks edge
+   caching of product/category/info pages. Forms that need a token
+   render it themselves (subscribe, /go, admin). The push-subscribe
+   code in store.js reads this meta only when a VAPID public key is
+   configured; push is off, so nothing reads it today. If push is ever
+   turned on, restore the meta tag (and accept that public pages will
+   stop being edge-cached, or move the token fetch to an endpoint). #}
 {% if vapid_public_key %}<meta name="vapid-public-key" content="{{ vapid_public_key }}">{% endif %}
 {% block head_extra %}{% endblock %}
 <!-- Google Analytics 4 (property "Home Shopping", wahedsayed21@gmail.com) -->
