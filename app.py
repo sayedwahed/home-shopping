@@ -279,6 +279,17 @@ def _is_edge_cacheable(request, resp):
     hs_lang cookie bypasses the cache (the cached variant is the
     English one), and any Set-Cookie on the response disqualifies it
     (a session cookie means the page was personalised).
+
+    Deliberately NO `Vary: Cookie` header on the cached response:
+    Vercel's CDN does not cache responses that vary on Cookie at all
+    (docs: "a Vary on Cookie isn't cacheable"; since 2026-09-30 such
+    responses are served MISS with reason vary_key_denied:cookie and
+    never stored — measured live Dec 3). The residual risk is small:
+    a visitor who previously chose a non-English language and then
+    opens a plain product URL may see the cached English page for up
+    to 1h; every ?lang= link (including the header language switcher)
+    bypasses the cache and renders the right language, so it
+    self-heals on the next language click.
     """
     if request.method != "GET" or resp.status_code != 200:
         return False
@@ -315,17 +326,20 @@ def create_app():
         g.db = store_db.connect()
         # UI language: ?lang= wins, then the hs_lang cookie, else English.
         g.lang, g.lang_from_param = i18n_mod.resolve_locale(request)
-        # Country: read-only from here on. We used to ask ip-api.com
-        # for the country on every new session — up to +2s on a first
-        # page view, and it forced a session cookie onto every first
-        # response, which blocks edge caching. The country is only
-        # ever an analytics tag on recorded clicks, and nothing on a
-        # plain page view needs it — so no lookup happens here any
-        # more. Clicks keep whatever country the session already has,
-        # else the default (see go_continue). Privacy page updated
-        # to match (2026-12-03).
+        # Country: never touch the session here. We used to ask
+        # ip-api.com for the country on every new session — up to +2s
+        # on a first page view, and it forced a session cookie onto
+        # every first response, which blocks edge caching. The country
+        # is only ever an analytics tag on recorded clicks, and
+        # nothing on a plain page view needs it — so no lookup happens
+        # here any more. And not even a session READ: merely reading
+        # the session marks it accessed, and Flask then adds
+        # `Vary: Cookie` to the response — which Vercel refuses to
+        # cache at all (measured live Dec 3). Clicks keep whatever
+        # country the session already has, else NULL (see
+        # go_continue). Privacy page updated to match (2026-12-03).
         g.locale = geo.active_locale()
-        g.country = session.get("country", geo.DEFAULT_COUNTRY)
+        g.country = geo.DEFAULT_COUNTRY
 
     @app.context_processor
     def _inject_categories():
@@ -395,11 +409,16 @@ def create_app():
         # spikes cold). Only the anonymous default-English variant is
         # cached — see _is_edge_cacheable; pages with forms are never
         # cached, so a cached page never carries a stale CSRF token.
+        # NOTE: Vercel consumes s-maxage / stale-while-revalidate from
+        # the header the browser sees (client gets plain `public`) —
+        # that is normal. The proof the edge cached it is
+        # `X-Vercel-Cache: HIT` on a repeat request, not the
+        # Cache-Control value. And NO `Vary: Cookie` here: Vercel
+        # refuses to store any response that varies on Cookie.
         if _is_edge_cacheable(request, resp):
             resp.headers["Cache-Control"] = (
                 "public, s-maxage=3600, stale-while-revalidate=86400"
             )
-            resp.headers["Vary"] = "Cookie"
         return resp
 
     @app.context_processor

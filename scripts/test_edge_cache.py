@@ -4,10 +4,16 @@
 Fixes pinned:
   * Edge caching (app._is_edge_cacheable): anonymous default-English
     GET 200s on product, category and info pages carry
-    `Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400`
-    + `Vary: Cookie`, so the Vercel edge serves repeat visits and
-    crawlers without the slow serverless cold start (measured 1.7-2.1s
-    TTFB warm, 20-37s spikes cold on Dec 3).
+    `Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400`,
+    so the Vercel edge serves repeat visits and crawlers without the
+    slow serverless cold start (measured 1.7-2.1s TTFB warm, 20-37s
+    spikes cold on Dec 3). Vercel consumes s-maxage / SWR from the
+    header the browser sees (client gets plain `public`) — that is
+    normal; the live proof is `X-Vercel-Cache: HIT` on a repeat
+    request. And NO `Vary: Cookie` on the cached response: Vercel's
+    CDN refuses to store any response that varies on Cookie
+    (docs + 2026-09-30 changelog, reason vary_key_denied:cookie —
+    measured live Dec 3: MISS on every hit while Vary was set).
   * No session cookie on plain browsing: the old per-session ip-api.com
     country lookup (up to +2s on first views) and the eager CSRF token
     in base.html forced a Set-Cookie on every first response, which
@@ -102,7 +108,11 @@ def _assert_cacheable(resp):
     cc = resp.headers.get("Cache-Control", "")
     assert "s-maxage=3600" in cc, "no s-maxage: %r" % cc
     assert "stale-while-revalidate=86400" in cc, "no SWR: %r" % cc
-    assert "Cookie" in resp.headers.get("Vary", ""), "no Vary: Cookie"
+    # No Vary: Cookie — Vercel refuses to store any response that
+    # varies on Cookie (see module docstring). The language guard is
+    # the request-side check in _is_edge_cacheable, not a Vary header.
+    assert "Cookie" not in resp.headers.get("Vary", ""), \
+        "Vary: Cookie blocks Vercel edge caching"
     assert "Set-Cookie" not in resp.headers, "Set-Cookie blocks caching"
 
 
