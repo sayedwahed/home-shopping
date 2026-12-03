@@ -77,11 +77,23 @@ STRINGS = {
         "ar": "هوم شوبينج: منتجات مختارة بعناية من علي إكسبريس بأسعار بالدولار — خصومات كبيرة وروابط شراء مباشرة.",
     },
     # --- header / announcement ----------------------------------------------
+    # %s = live max_discount (context processor, db.max_discount_percent).
+    # Never hardcode the number here again: the daily price refresh moves
+    # the maximum (73% on Dec 2, 71% on Dec 3) and a stale claim on the
+    # same page as the computed "Top deals — up to N% off" rail is a
+    # visible contradiction. announce_nonum is the fallback when the
+    # maximum is 0 (no DB / no discounted products).
     "announce": {
-        "en": "Big discounts on selected products — up to 73% off | See the deals below",
-        "fr": "Grosses réductions sur une sélection de produits — jusqu'à -73 % | Voir les offres ci-dessous",
-        "es": "Grandes descuentos en productos seleccionados — hasta 73 % de descuento | Ver las ofertas",
-        "ar": "خصومات كبيرة على منتجات مختارة — حتى 73% | شاهد العروض بالأسفل",
+        "en": "Big discounts on selected products — up to %s%% off | See the deals below",
+        "fr": "Grosses réductions sur une sélection de produits — jusqu'à -%s %% | Voir les offres ci-dessous",
+        "es": "Grandes descuentos en productos seleccionados — hasta %s %% de descuento | Ver las ofertas",
+        "ar": "خصومات كبيرة على منتجات مختارة — حتى %s%% | شاهد العروض بالأسفل",
+    },
+    "announce_nonum": {
+        "en": "Big discounts on selected products | See the deals below",
+        "fr": "Grosses réductions sur une sélection de produits | Voir les offres ci-dessous",
+        "es": "Grandes descuentos en productos seleccionados | Ver las ofertas",
+        "ar": "خصومات كبيرة على منتجات مختارة | شاهد العروض بالأسفل",
     },
     "search_placeholder": {
         "en": "Search products...",
@@ -201,11 +213,19 @@ STRINGS = {
         "ar": "المدونة",
     },
     # --- homepage -------------------------------------------------------------
+    # hero_eyebrow: %s = live max_discount (see "announce" above — same
+    # staleness rule; hero_eyebrow_nonum is the 0 fallback).
     "hero_eyebrow": {
-        "en": "AliExpress deals · Up to 73% off",
-        "fr": "Offres AliExpress · Jusqu'à -73 %",
-        "es": "Ofertas de AliExpress · Hasta 73 % de descuento",
-        "ar": "عروض علي إكسبريس · خصم حتى 73%",
+        "en": "AliExpress deals · Up to %s%% off",
+        "fr": "Offres AliExpress · Jusqu'à -%s %%",
+        "es": "Ofertas de AliExpress · Hasta %s %% de descuento",
+        "ar": "عروض علي إكسبريس · خصم حتى %s%%",
+    },
+    "hero_eyebrow_nonum": {
+        "en": "AliExpress deals",
+        "fr": "Offres AliExpress",
+        "es": "Ofertas de AliExpress",
+        "ar": "عروض علي إكسبريس",
     },
     "hero_title": {
         "en": "Big AliExpress Deals, Hand-Picked for You",

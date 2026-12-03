@@ -35,7 +35,7 @@
 <script src="{{ url_for('static', filename='js/ga4.js') }}?v=2"></script>
 </head>
 <body>
-<div class="announce">{{ t('announce') }}</div>
+<div class="announce">{{ t('announce')|format(max_discount) if max_discount else t('announce_nonum') }}</div>
 <header class="site">
   <div class="head-in">
     <button class="menu-btn" type="button" data-mega-toggle aria-label="{{ t('nav_categories') }}" aria-expanded="false">☰</button>

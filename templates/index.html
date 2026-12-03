@@ -37,7 +37,7 @@
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-shade"></div>
   <div class="hero-copy">
-    <div class="hero-eyebrow">{{ t('hero_eyebrow') }}</div>
+    <div class="hero-eyebrow">{{ t('hero_eyebrow')|format(max_discount) if max_discount else t('hero_eyebrow_nonum') }}</div>
     <h1>{{ t('hero_title') }}</h1>
     <p>{{ t('hero_sub') }}</p>
     <a class="cta" href="#products">{{ t('shop_now') }}</a>

@@ -255,13 +255,21 @@ def create_app():
         # category list on EVERY page, not just the homepage (index()
         # used to be the only route passing `categories`). Cheap
         # DISTINCT query; empty list if no DB is attached.
+        # Same pattern for max_discount: the announcement bar (base.html)
+        # and hero eyebrow (index.html) show "up to N% off" on EVERY
+        # page, so the live maximum must be available in every template
+        # context — not only on the homepage, where index() passes its
+        # own computed value (explicit render kwargs win over this).
+        # 0 when the DB is unavailable: templates fall back to the
+        # number-less strings instead of printing a stale claim.
         conn = getattr(g, "db", None)
         if conn is None:
-            return {"categories": []}
+            return {"categories": [], "max_discount": 0}
         try:
-            return {"categories": store_db.get_categories(conn)}
+            return {"categories": store_db.get_categories(conn),
+                    "max_discount": store_db.max_discount_percent(conn)}
         except Exception:  # noqa: BLE001 - nav must never break a page
-            return {"categories": []}
+            return {"categories": [], "max_discount": 0}
 
     @app.teardown_request
     def _teardown_request(_exc=None):

@@ -531,6 +531,23 @@ def get_categories(conn):
     return [r["category"] for r in rows]
 
 
+def max_discount_percent(conn):
+    """Highest stored discount_percent in the catalog (0 when empty).
+
+    The finder/refresh keep discount_percent in sync with the live
+    price/old-price pair (same rounding as pricing.display_price), so
+    this MAX matches the homepage's computed max_discount — and it is
+    an indexed lookup, not a full catalog scan. Used for the
+    announcement bar + hero eyebrow so the "up to N% off" claim can
+    never go stale when the daily price refresh moves the maximum.
+    """
+    row = conn.execute(
+        "SELECT MAX(discount_percent) AS m FROM products"
+        " WHERE discount_percent > 0"
+    ).fetchone()
+    return int(row["m"]) if row and row["m"] else 0
+
+
 def record_click(conn, product_id, ref, ip_hash, country, stamp):
     """Record one explicit outbound click and bump the product counter."""
     conn.execute(
