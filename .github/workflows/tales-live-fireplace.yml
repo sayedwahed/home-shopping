@@ -16,6 +16,9 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
 
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Stream fireplace loop to YouTube
         env:
           STREAM_KEY: ${{ secrets.YOUTUBE_STREAM_KEY }}
@@ -29,6 +32,11 @@ jobs:
           echo "Streaming for ${DUR} minutes..."
           timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
             -i assets/live/fireplace-loop-84s.mp4 \
-            -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" \
-            || true
-          echo "Stream finished"
+            -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" || rc=$?
+          rc=${rc:-0}
+          if [ "$rc" -eq 124 ] || [ "$rc" -eq 0 ]; then
+            echo "Stream finished (exit $rc)"
+          else
+            echo "ERROR: ffmpeg failed with exit $rc"
+            exit "$rc"
+          fi
