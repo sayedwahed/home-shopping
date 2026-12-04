@@ -32,6 +32,11 @@
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+{# iOS "Add to Home Screen" (Sayed Dec 4: most US/EU shoppers use iPhone/iPad Safari, not Android) — these tags make the store open standalone like an app when saved to the home screen, with the right title and status-bar style. #}
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Home Shopping">
+<meta name="mobile-web-app-capable" content="yes">
 {# No <meta name="csrf-token"> here on purpose (2026-12-03): rendering
    {{ csrf_token }} on every page would create a session token — and a
    session cookie — on pages that render no form, which blocks edge
