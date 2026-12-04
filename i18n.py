@@ -907,6 +907,44 @@ STRINGS = {
         "es": "Los mayores descuentos de hoy — precios reales de AliExpress.",
         "ar": "أكبر خصومات اليوم — أسعار حقيقية من علي إكسبريس.",
     },
+    # US Stores section (Dec 4, 2026): hand-picked top US products sold
+    # on Walmart / Amazon. Promotion only — no affiliate links yet.
+    "us_stores_title": {
+        "en": "Shop US Stores",
+        "fr": "Boutiques américaines",
+        "es": "Tiendas de EE. UU.",
+        "ar": "تسوّق من المتاجر الأمريكية",
+    },
+    "us_stores_sub": {
+        "en": "Top products Americans buy on Walmart and Amazon — the same type, for less, on AliExpress.",
+        "fr": "Les produits les plus achetés par les Américains sur Walmart et Amazon — le même type, moins cher, sur AliExpress.",
+        "es": "Los productos más comprados por los estadounidenses en Walmart y Amazon — el mismo tipo, más barato, en AliExpress.",
+        "ar": "أكثر المنتجات التي يشتريها الأمريكيون من وولمارت وأمازون — نفس النوع، بسعر أقل، على علي إكسبريس.",
+    },
+    "us_stores_compare": {
+        "en": "Same type on AliExpress for",
+        "fr": "Même type sur AliExpress pour",
+        "es": "Mismo tipo en AliExpress por",
+        "ar": "نفس النوع على علي إكسبريس بسعر",
+    },
+    "us_stores_buy_walmart": {
+        "en": "Buy on Walmart",
+        "fr": "Acheter sur Walmart",
+        "es": "Comprar en Walmart",
+        "ar": "اشترِ من وولمارت",
+    },
+    "us_stores_buy_amazon": {
+        "en": "Buy on Amazon",
+        "fr": "Acheter sur Amazon",
+        "es": "Comprar en Amazon",
+        "ar": "اشترِ من أمازون",
+    },
+    "us_stores_prices_note": {
+        "en": "US prices checked Dec 4, 2026 — they can change on the retailer's site.",
+        "fr": "Prix américains vérifiés le 4 déc. 2026 — ils peuvent changer sur le site du vendeur.",
+        "es": "Precios de EE. UU. verificados el 4 dic. 2026 — pueden cambiar en el sitio del vendedor.",
+        "ar": "الأسعار الأمريكية تم التحقق منها في 4 ديسمبر 2026 — وقد تتغير على موقع المتجر.",
+    },
     # Benchmark 2026-12-02: /deals landing page (Amazon Today's Deals /
     # Slickdeals FrontPage format) — the full list behind the Top Deals
     # rail, 50% off or more, sorted by discount. The count in deals_sub

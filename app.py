@@ -577,6 +577,23 @@ def create_app():
         except ValueError:
             return None
 
+    def _load_us_stores():
+        """US Stores promotion section (Dec 4, 2026): hand-picked top
+        US-demand products sold on Walmart / Amazon, from
+        data/us_stores_products.json. PROMOTION ONLY — there are NO
+        affiliate links yet; retailer_url goes straight to the
+        retailer's own page. Returns [] when the file is missing or
+        invalid, so the homepage never breaks on this section."""
+        path = os.path.join(BASE_DIR, "data", "us_stores_products.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            items = data.get("products", []) if isinstance(data, dict) else []
+            return [p for p in items
+                    if isinstance(p, dict) and p.get("retailer_url")]
+        except (OSError, ValueError):
+            return []
+
     def _new_product_ids(conn, days=7):
         """IDs of products added within the last `days` days (real dates)."""
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
@@ -737,6 +754,9 @@ def create_app():
             all_products, lambda p: p.get("category") == "Gaming")
         home_office = collection_row(
             all_products, lambda p: p.get("category") == "Office")
+        # US Stores promotion section (Dec 4, 2026): only on the
+        # default, unfiltered homepage page 1, like the deal rails.
+        us_stores = _load_us_stores() if show_rails else []
         return render_template(
             "index.html",
             products=page_products,
@@ -765,6 +785,7 @@ def create_app():
             gifts_under_10=gifts_under_10,
             gaming_setup=gaming_setup,
             home_office=home_office,
+            us_stores=us_stores,
             cat_circles=cat_circles,
             max_discount=max_discount,
         )

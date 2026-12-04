@@ -134,6 +134,39 @@
   </nav>
   {% endif %}
 
+  {# US Stores promotion section (Dec 4, 2026): hand-picked top products
+     Americans buy on Walmart / Amazon, with the same TYPE on AliExpress
+     for less. PROMOTION ONLY — buttons go straight to the retailer's
+     own page; there are NO affiliate links yet. Only on the default,
+     unfiltered homepage page 1, like the deal rails. #}
+  {% if show_rails and us_stores %}
+  <h2 class="sec-title" id="us-stores">{{ t('us_stores_title') }}</h2>
+  <p class="sec-sub">{{ t('us_stores_sub') }}</p>
+  <main class="grid">
+    {% for u in us_stores %}
+    <article class="card">
+      <div class="img us-img">
+        <span class="us-emoji" aria-hidden="true">{{ u.emoji }}</span>
+        <span class="badge-retailer{{ ' amazon' if u.retailer == 'Amazon' else '' }}">{{ u.retailer }}</span>
+      </div>
+      <div class="body">
+        <div class="cat">{{ u.retailer }} · {{ u.category }}</div>
+        <div class="name">{{ u.name }}</div>
+        {% if u.demand_note %}<div class="us-note">{{ u.demand_note }}</div>{% endif %}
+        <div class="price-row">
+          <div class="price">${{ '%.2f'|format(u.us_price) }}</div>
+        </div>
+        <div class="us-compare">{{ t('us_stores_compare') }} <b>{{ u.aliexpress_price }}</b></div>
+        <div class="btns">
+          <a class="btn red" href="{{ u.retailer_url }}" target="_blank" rel="noopener">{{ t('us_stores_buy_walmart') if u.retailer == 'Walmart' else t('us_stores_buy_amazon') }}</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </main>
+  <p class="sec-sub">{{ t('us_stores_prices_note') }}</p>
+  {% endif %}
+
   {# Reference-design promo banner: real highest discount, links to
      the Top Deals rail below (only when the rail exists). #}
   {% if show_rails and top_deals and max_discount %}
