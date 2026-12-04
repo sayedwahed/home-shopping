@@ -91,6 +91,27 @@ KEYWORDS = [
     "christmas gifts", "christmas decorations", "holiday gifts",
     "gift for her", "gift for him",
     "winter clothes", "winter boots", "heaters",
+    # US-demand (Sayed 2026-12-04: products Americans buy at Costco /
+    # Walmart / Amazon / Target / Home Depot / Lowe's / Best Buy /
+    # Kohl's / TJ Maxx — researched Dec 4, 2026, with US-retail vs
+    # AliExpress price comparison). Searched at competitive AliExpress
+    # prices; the BALANCED filter is NOT loosened for these.
+    # NOTE: mini air fryer + drip coffee maker are HEAVY — check US
+    # shipping is reasonable (scripts/probe_shipping.py) before
+    # featuring them; the filter does not check weight.
+    "40oz insulated tumbler stainless steel with handle",
+    "portable blender USB rechargeable mini juicer",
+    "silicone kitchen utensils set spatula",
+    "mini air fryer small electric",
+    "airtight food storage containers set",
+    "pet dog toy interactive",
+    "drip coffee maker electric",
+    "women summer dress casual",
+    "kids smart watch",
+    "power bank 10000mAh portable charger",
+    "smart ring health tracker",
+    "portable bluetooth speaker waterproof",
+    "bluetooth sleep headphones mask",
 ]
 PAGES_PER_KEYWORD = 3
 PAGE_SIZE = 20
@@ -136,6 +157,20 @@ KEYWORD_CATEGORIES = {
     "winter clothes": "Fashion",
     "winter boots": "Shoes",
     "heaters": "Home",
+    # US-demand keywords (Sayed 2026-12-04).
+    "40oz insulated tumbler stainless steel with handle": "Home",
+    "portable blender USB rechargeable mini juicer": "Home",
+    "silicone kitchen utensils set spatula": "Home",
+    "mini air fryer small electric": "Home",
+    "airtight food storage containers set": "Home",
+    "pet dog toy interactive": "Pet Supplies",
+    "drip coffee maker electric": "Home",
+    "women summer dress casual": "Fashion",
+    "kids smart watch": "Electronics",
+    "power bank 10000mAh portable charger": "Electronics",
+    "smart ring health tracker": "Electronics",
+    "portable bluetooth speaker waterproof": "Electronics",
+    "bluetooth sleep headphones mask": "Electronics",
 }
 
 # AliExpress first-level category name -> store category, used only for
