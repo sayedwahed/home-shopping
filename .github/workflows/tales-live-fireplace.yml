@@ -8,11 +8,17 @@ on:
         required: false
         default: '350'
   schedule:
-    # Nightly fireplace live, two parts (GitHub job max is 6h = 360 min):
+    # Fireplace live, five parts covering 24h (GitHub job max is 6h = 360 min):
     # Part 1: 22:00 EET (20:00 UTC) -> 350 min, ends ~03:50 EET
     # Part 2: 03:52 EET (01:52 UTC) -> 250 min, ends ~08:02 EET
+    # Part 3: 08:04 EET (06:04 UTC) -> 350 min, ends ~13:54 EET
+    # Part 4: 13:56 EET (11:56 UTC) -> 350 min, ends ~19:46 EET
+    # Part 5: 19:48 EET (17:48 UTC) -> 132 min, ends ~22:00 EET
     - cron: '0 20 * * *'
     - cron: '52 1 * * *'
+    - cron: '4 6 * * *'
+    - cron: '56 11 * * *'
+    - cron: '48 17 * * *'
 
 jobs:
   stream:
@@ -36,7 +42,9 @@ jobs:
           DUR="${{ inputs.duration_minutes }}"
           if [ -z "$DUR" ]; then
             H=$(date -u +%H)
-            if [ "$H" = "01" ] || [ "$H" = "02" ]; then DUR=250; else DUR=350; fi
+            if [ "$H" = "01" ] || [ "$H" = "02" ]; then DUR=250;
+            elif [ "$H" = "17" ]; then DUR=132;
+            else DUR=350; fi
           fi
           echo "Streaming for ${DUR} minutes..."
           timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
