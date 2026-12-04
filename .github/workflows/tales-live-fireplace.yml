@@ -46,9 +46,18 @@ jobs:
             elif [ "$H" = "17" ]; then DUR=132;
             else DUR=350; fi
           fi
-          echo "Streaming for ${DUR} minutes..."
+          NIGHT=$(date -u -d '8 hours ago' +%F)
+          case "$NIGHT" in
+            2026-12-05) LOOP=assets/live/loop-rain-thunder.mp4;;
+            2026-12-06) LOOP=assets/live/loop-ocean.mp4;;
+            2026-12-07) LOOP=assets/live/loop-waterfall.mp4;;
+            2026-12-08) LOOP=assets/live/loop-forest-stream.mp4;;
+            2026-12-09) LOOP=assets/live/loop-starry-night.mp4;;
+            *) LOOP=assets/live/fireplace-loop-84s.mp4;;
+          esac
+          echo "Night $NIGHT — streaming $LOOP for ${DUR} minutes..."
           timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
-            -i assets/live/fireplace-loop-84s.mp4 \
+            -i "$LOOP" \
             -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" || rc=$?
           rc=${rc:-0}
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 0 ]; then
