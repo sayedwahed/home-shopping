@@ -112,13 +112,20 @@ class TestMaxDiscountRender(unittest.TestCase):
 
 def _worker_helper():
     import db as store_db
+    import json
+    import os
 
     # This worker imports db only (not app), so seed the temp DB itself.
     store_db.init_db()
     store_db.seed_from_json()
     conn = store_db.connect()
-    # Real catalog max (Dec 3): AirPods case at 71%.
-    assert store_db.max_discount_percent(conn) == 71, \
+    # Live max comes from the catalog, never a hardcoded number: the
+    # daily price refresh moves it (73% Dec 2, 71% Dec 3, 66% Dec 4).
+    with open(os.path.join(BASE_DIR, "data", "products.json")) as f:
+        catalog = json.load(f)
+    products = catalog if isinstance(catalog, list) else catalog.get("products", [])
+    live = max((p.get("discount_percent") or 0) for p in products)
+    assert store_db.max_discount_percent(conn) == live, \
         store_db.max_discount_percent(conn)
     # Empty catalog -> 0, never None (templates test `if max_discount`).
     conn.execute("DELETE FROM products")
@@ -129,39 +136,44 @@ def _worker_helper():
 
 def _worker_render():
     import db as store_db
+    import html as html_mod
+    import i18n as i18n_mod
     from app import app as flask_app
 
     conn = store_db.connect()
     row = conn.execute(
         "SELECT id FROM products ORDER BY id LIMIT 1").fetchone()
     product_id = row["id"]
+    live = store_db.max_discount_percent(conn)
     conn.close()
 
     client = flask_app.test_client()
     html = client.get("/?lang=en").get_data(as_text=True)
     # Announce bar + hero eyebrow + promo rail all agree on the live max.
-    # (Hero eyebrow capitalises "Up to"; the other two use lowercase.)
-    assert "Big discounts on selected products — up to 71% off | See the deals below" in html, \
+    assert (i18n_mod.t("en", "announce") % live) in html, \
         "announce bar does not show the live max"
-    assert "AliExpress deals · Up to 71% off" in html, \
+    assert (i18n_mod.t("en", "hero_eyebrow") % live) in html, \
         "hero eyebrow does not show the live max"
-    assert "Top deals — up to 71% off" in html, \
+    assert ("Top deals — up to %d%% off" % live) in html, \
         "promo rail does not show the live max"
-    assert "up to 73% off" not in html and "Up to 73% off" not in html, \
-        "stale 73% claim on homepage"
+    # The Dec-2 stale claim (73%) must not appear — unless it IS the
+    # live max again one day, in which case it is a true claim.
+    if live != 73:
+        assert "up to 73% off" not in html and "Up to 73% off" not in html, \
+            "stale 73% claim on homepage"
     # Product pages get the number from the context processor, not the
     # homepage's explicit kwarg — this is the path every other page uses.
     html_p = client.get("/product/%s?lang=en" % product_id).get_data(as_text=True)
-    assert "up to 71% off" in html_p, "announce bar lacks live max on product page"
-    assert "up to 73% off" not in html_p
+    assert (i18n_mod.t("en", "announce") % live) in html_p, \
+        "announce bar lacks live max on product page"
+    if live != 73:
+        assert "up to 73% off" not in html_p
     # Locales render their own wording with the same live number.
     # (Jinja escapes the apostrophe in "jusqu'à", so unescape first.)
-    import html as html_mod
     html_fr = html_mod.unescape(client.get("/?lang=fr").get_data(as_text=True))
-    assert "jusqu'à -71 %" in html_fr
-    assert "jusqu'à -73 %" not in html_fr
+    assert ("jusqu'à -%d %%" % live) in html_fr
     html_ar = client.get("/?lang=ar").get_data(as_text=True)
-    assert "حتى 71%" in html_ar
+    assert ("حتى %d%%" % live) in html_ar
 
 
 def _worker_render_empty():

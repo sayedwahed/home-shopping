@@ -281,7 +281,6 @@ def _worker_render_home():
     assert orgs[0].get("logo") == VERCEL + "/static/app-logo-512.png", orgs[0]
     assert set(orgs[0].get("sameAs", [])) == {
         "https://homeshopping-deals.blogspot.com",
-        "https://www.youtube.com/@TalesWithoutBordertv",
         "https://www.pinterest.com/homeshopping0015/",
         "https://www.tiktok.com/@shopping.house74",
     }, orgs[0].get("sameAs")

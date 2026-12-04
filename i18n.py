@@ -65,16 +65,16 @@ CATEGORIES = {
 STRINGS = {
     # --- head / meta -------------------------------------------------------
     "site_title": {
-        "en": "Home Shopping | Selected AliExpress Products with Big Discounts",
-        "fr": "Home Shopping | Produits AliExpress sélectionnés avec de grosses réductions",
-        "es": "Home Shopping | Productos seleccionados de AliExpress con grandes descuentos",
+        "en": "Home Shopping | Hand-Picked AliExpress Deals",
+        "fr": "Home Shopping | Bons plans AliExpress",
+        "es": "Home Shopping | Ofertas de AliExpress",
         "ar": "هوم شوبينج | منتجات مختارة من علي إكسبريس بخصومات كبيرة",
     },
     "site_desc": {
-        "en": "Home Shopping: hand-picked AliExpress products with prices in USD — big discounts and direct buy links.",
-        "fr": "Home Shopping : des produits AliExpress choisis avec soin, prix en USD — grosses réductions et liens d'achat directs.",
-        "es": "Home Shopping: productos de AliExpress elegidos a mano, precios en USD — grandes descuentos y enlaces de compra directos.",
-        "ar": "هوم شوبينج: منتجات مختارة بعناية من علي إكسبريس بأسعار بالدولار — خصومات كبيرة وروابط شراء مباشرة.",
+        "en": "Home Shopping: hand-picked AliExpress products with prices in USD, big discounts and direct buy links — new deals added daily in electronics, home and fashion.",
+        "fr": "Home Shopping : des produits AliExpress choisis avec soin, prix en USD, grosses réductions et liens d'achat directs — nouvelles offres chaque jour.",
+        "es": "Home Shopping: productos de AliExpress elegidos a mano, precios en USD, grandes descuentos y enlaces de compra directos — nuevas ofertas cada día.",
+        "ar": "هوم شوبينج: منتجات مختارة بعناية من علي إكسبريس، أسعار بالدولار، خصومات كبيرة وروابط شراء مباشرة — عروض جديدة كل يوم في الإلكترونيات والمنزل والأزياء وغيرها.",
     },
     # --- header / announcement ----------------------------------------------
     # %s = live max_discount (context processor, db.max_discount_percent).

@@ -23,6 +23,11 @@
 <meta name="twitter:image" content="{{ base_url }}/static/img/hero-living-room.jpg">{% endblock %}
 <meta property="og:url" content="{{ canonical_base }}{{ request.path }}">
 <meta name="twitter:card" content="summary_large_image">
+{# twitter:title/description default to the site title/desc; product
+   pages override this block (see product.html) so each page has
+   exactly one of each tag. Before Dec 4 the homepage had neither. #}
+{% block twitter_meta %}<meta name="twitter:title" content="{{ t('site_title') }}">
+<meta name="twitter:description" content="{{ t('site_desc') }}">{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=12">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#4e6e4a">
