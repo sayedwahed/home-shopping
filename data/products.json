@@ -2917,6 +2917,28 @@
       "sales_note_en": "Over 1,110 sold",
       "sales_note": null,
       "discount_percent": 52
+    },
+    {
+      "id": "bluetooth-earbuds-with-digital-display-charging-case-retro-l",
+      "created_at": "2026-12-05T16:21:12.428324+00:00",
+      "sales": 4919,
+      "commission_rate": 0.07,
+      "name_en": "Bluetooth Earbuds with Digital Display Charging Case, Retro Leather Style Bluetooth Wireless Headphones for Music Calls",
+      "name": "Bluetooth Earbuds with Digital Display Charging Case, Retro Leather Style Bluetooth Wireless Headphones for Music Calls",
+      "description_en": "Bluetooth Earbuds with Digital Display Charging Case, Retro Leather Style Bluetooth Wireless Headphones for Music Calls",
+      "description": "Bluetooth Earbuds with Digital Display Charging Case, Retro Leather Style Bluetooth Wireless Headphones for Music Calls",
+      "category_en": "Electronics",
+      "category": "electronics",
+      "price_usd": 5.84,
+      "old_price_usd": 12.17,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/Ab8475435cc4444148e32921b089e7bd4D.png",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c3XZNlbx",
+      "aliexpress_item_id": "1005010228735807",
+      "rating": null,
+      "feedback_rate": 98.0,
+      "sales_note_en": "Over 4,919 sold",
+      "sales_note": null,
+      "discount_percent": 52
     }
   ],
   "store": "Home Shopping",
