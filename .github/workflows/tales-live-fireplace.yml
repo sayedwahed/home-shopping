@@ -20,6 +20,10 @@ on:
     - cron: '56 11 * * *'
     - cron: '48 17 * * *'
 
+    concurrency:
+      group: tales-live
+      cancel-in-progress: true
+
 jobs:
   stream:
     runs-on: ubuntu-latest
