@@ -53,11 +53,15 @@ jobs:
             2026-12-07) LOOP=assets/live/loop-waterfall.mp4;;
             2026-12-08) LOOP=assets/live/loop-forest-stream.mp4;;
             2026-12-09) LOOP=assets/live/loop-starry-night.mp4;;
-            *) LOOP=assets/live/fireplace-loop-84s.mp4;;
+            *) LOOP=assets/live/loop-fireplace-84s.mp4;;
           esac
+          LOOPFILE=$(basename "$LOOP")
+          echo "Downloading $LOOPFILE from live-loops-v2 release..."
+          curl -L -o /tmp/"$LOOPFILE" "https://github.com/sayedwahed/home-shopping/releases/download/live-loops-v2/$LOOPFILE"
+          ls -lh /tmp/"$LOOPFILE"
           echo "Night $NIGHT — streaming $LOOP for ${DUR} minutes..."
           timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
-            -i "$LOOP" \
+            -i /tmp/"$LOOPFILE" \
             -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" || rc=$?
           rc=${rc:-0}
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 0 ]; then
