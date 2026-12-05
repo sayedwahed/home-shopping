@@ -218,6 +218,24 @@ class TestBuildPost(unittest.TestCase):
         self.assertNotIn("1 Pc Vintage", title)
         self.assertNotIn("1 Pc Vintage", body)
 
+    def test_store_link_tagged_with_blog_utm(self):
+        # Store-skills Dec 5: the blog->store link carries UTM so
+        # blog-driven visits are attributable in GA4 (campaign blog /
+        # referral) instead of plain referral. Both link modes tag
+        # the store link; the s.click affiliate link is never tagged.
+        for mode in ("store", "affiliate"):
+            _, body, _ = pub.build_post(
+                make_product("a"), link_mode=mode)
+            self.assertIn(
+                'href="https://home-shopping-opal.vercel.app/product/a'
+                '?utm_source=blog&amp;utm_medium=referral"',
+                body, "store link lacks blog UTM in %s mode" % mode)
+        _, body, _ = pub.build_post(make_product("a"))
+        self.assertIn(
+            'href="https://s.click.aliexpress.com/e/_testa"', body)
+        # The affiliate link itself carries no UTM params.
+        self.assertNotIn("s.click.aliexpress.com/e/_testa?utm", body)
+
     def test_price_checked_line_present(self):
         product = make_product("a")
         _, body, _ = pub.build_post(product, today="2026-12-02")

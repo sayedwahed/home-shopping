@@ -461,7 +461,12 @@ def build_post(product, link_mode="affiliate", today=None):
     # affiliate mode) to AliExpress: the blog->store link was missing
     # from 9 of 12 live posts. The commission still flows — the
     # buyer reaches AliExpress through the store's /go link.
-    buy_url = "%s/product/%s" % (STORE_BASE_URL, product.get("id", ""))
+    # Store-skills Dec 5: tag the blog->store link with UTM so
+    # blog-driven visits are attributable in GA4 (campaign blog /
+    # referral) instead of landing as plain referral. The affiliate
+    # (s.click) link itself is never tagged.
+    buy_url = ("%s/product/%s?utm_source=blog&utm_medium=referral"
+               % (STORE_BASE_URL, product.get("id", "")))
     if link_mode == "store":
         parts.append('<p><a href="%s">View this deal on Home Shopping'
                      '</a></p>' % html.escape(buy_url, quote=True))

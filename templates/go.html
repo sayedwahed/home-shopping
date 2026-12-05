@@ -2,6 +2,10 @@
 
 {% block title %}{{ t('go_title_prefix') }} {{ product['title'] }} | Home Shopping{% endblock %}
 {% block meta_desc %}{{ t('go_meta')|format(product['title']) }}{% endblock %}
+{# Store-skills Dec 5: /go is an interstitial, not a landing page — keep it
+   out of search indexes. robots.txt already Disallows /go/; this is
+   defence-in-depth so an indexed /go URL can never appear in results. #}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 <div class="wrap">
