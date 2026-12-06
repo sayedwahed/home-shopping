@@ -1,5 +1,4 @@
 name: Tales Fireplace Live
-
 on:
   workflow_dispatch:
     inputs:
@@ -7,22 +6,22 @@ on:
         description: 'Stream duration in minutes (max 350)'
         required: false
         default: '350'
-  schedule:
-    # Fireplace live, five parts covering 24h (GitHub job max is 6h = 360 min):
-    # Part 1: 22:00 EET (20:00 UTC) -> 350 min, ends ~03:50 EET
-    # Part 2: 03:52 EET (01:52 UTC) -> 250 min, ends ~08:02 EET
-    # Part 3: 08:04 EET (06:04 UTC) -> 350 min, ends ~13:54 EET
-    # Part 4: 13:56 EET (11:56 UTC) -> 350 min, ends ~19:46 EET
-    # Part 5: 19:48 EET (17:48 UTC) -> 132 min, ends ~22:00 EET
-    - cron: '0 20 * * *'
-    - cron: '52 1 * * *'
-    - cron: '4 6 * * *'
-    - cron: '56 11 * * *'
-    - cron: '48 17 * * *'
+    schedule:
+      # Fireplace live, five parts covering 24h (GitHub job max is 6h = 360 min):
+      # Part 1: 22:00 EET (20:00 UTC) -> 350 min, ends ~03:50 EET
+      # Part 2: 03:52 EET (01:52 UTC) -> 250 min, ends ~08:02 EET
+      # Part 3: 08:04 EET (06:04 UTC) -> 350 min, ends ~13:54 EET
+      # Part 4: 13:56 EET (11:56 UTC) -> 350 min, ends ~19:46 EET
+      # Part 5: 19:48 EET (17:48 UTC) -> 132 min, ends ~22:00 EET
+      - cron: '0 20 * * *'
+      - cron: '52 1 * * *'
+      - cron: '4 6 * * *'
+      - cron: '56 11 * * *'
+      - cron: '48 17 * * *'
 
     concurrency:
       group: tales-live
-      cancel-in-progress: true
+    cancel-in-progress: true
 
 jobs:
   stream:
