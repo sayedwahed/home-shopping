@@ -2939,6 +2939,28 @@
       "sales_note_en": "Over 4,919 sold",
       "sales_note": null,
       "discount_percent": 52
+    },
+    {
+      "id": "women-seamless-hip-lifting-women-seamless-sports-leggings-hi",
+      "created_at": "2026-12-06T07:37:13.396424+00:00",
+      "sales": 4557,
+      "commission_rate": 0.07,
+      "name_en": "Women Seamless Hip Lifting Women Seamless Sports Leggings High Waist Fitness Leggings Push Up Yoga Leggings Gym Clothing Sports",
+      "name": "Women Seamless Hip Lifting Women Seamless Sports Leggings High Waist Fitness Leggings Push Up Yoga Leggings Gym Clothing Sports",
+      "description_en": "Women Seamless Hip Lifting Women Seamless Sports Leggings High Waist Fitness Leggings Push Up Yoga Leggings Gym Clothing Sports",
+      "description": "Women Seamless Hip Lifting Women Seamless Sports Leggings High Waist Fitness Leggings Push Up Yoga Leggings Gym Clothing Sports",
+      "category_en": "Sports",
+      "category": "sports",
+      "price_usd": 11.08,
+      "old_price_usd": 22.17,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sf662d14bf1df4c59813c49b7b46ca90dj.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c4lzkTtP",
+      "aliexpress_item_id": "1005006784732012",
+      "rating": null,
+      "feedback_rate": 98.0,
+      "sales_note_en": "Over 4,557 sold",
+      "sales_note": null,
+      "discount_percent": 50
     }
   ],
   "store": "Home Shopping",
