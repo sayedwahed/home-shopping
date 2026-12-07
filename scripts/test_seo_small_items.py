@@ -171,6 +171,52 @@ class TestMetaDescription(unittest.TestCase):
         self.assertIn("(77% off)", desc)
         self.assertIn("rated 4.7/5", desc)
 
+    def test_was_price_and_category(self):
+        # Was-price + category lift a typical description into the
+        # 140-160 range, using only data the product carries.
+        desc = seo_mod.product_meta_description({
+            "title": "Fountain Pen Filler Ink Pen Syringe Absorbor Device",
+            "price_usd": 1.88, "old_price_usd": 4.50,
+            "discount_percent": 58, "rating": 4.9,
+            "category": "Office"})
+        self.assertIn("(58% off, was $4.50)", desc)
+        self.assertIn("Top Office deal from Home Shopping.", desc)
+        # Short synthetic title, so the length bound is looser here;
+        # the real-product test below asserts the 140-160 range.
+        self.assertGreaterEqual(len(desc), 130)
+        self.assertLessEqual(len(desc), 160)
+
+    def test_old_price_hidden_when_not_higher(self):
+        # A stale old price at or below the sale price says nothing.
+        desc = seo_mod.product_meta_description({
+            "title": "Thing", "price_usd": 1.88, "old_price_usd": 1.50,
+            "discount_percent": 58, "rating": 4.7})
+        self.assertNotIn("was $", desc)
+        self.assertIn("(58% off)", desc)
+
+    def test_category_without_old_price(self):
+        # Category tail works on its own; no was-price invented.
+        desc = seo_mod.product_meta_description({
+            "title": "Test Widget", "price_usd": 10.51,
+            "discount_percent": 54, "feedback_rate": 98.0,
+            "category_en": "Sports"})
+        self.assertIn("Top Sports deal from Home Shopping.", desc)
+        self.assertNotIn("was $", desc)
+
+    def test_real_leggings_length(self):
+        # Newest product, real values: description lands in range.
+        desc = seo_mod.product_meta_description({
+            "title": "Women Seamless Hip Lifting Women Seamless "
+                     "Sports Leggings High Waist Yoga Pants",
+            "price_usd": 10.51, "old_price_usd": 22.84,
+            "discount_percent": 54, "feedback_rate": 98.0,
+            "category": "Sports"})
+        self.assertIn("(54% off, was $22.84)", desc)
+        self.assertIn("98% positive feedback", desc)
+        self.assertIn("Top Sports deal from Home Shopping.", desc)
+        self.assertGreaterEqual(len(desc), 140)
+        self.assertLessEqual(len(desc), 160)
+
 
 class TestSitemapDate(unittest.TestCase):
     def test_iso_timestamps(self):
@@ -292,8 +338,8 @@ def _worker_render_product():
     import db as store_db
     conn = store_db.connect()
     row = conn.execute(
-        "SELECT id, title, price_usd, discount_percent, rating,"
-        " feedback_rate, category"
+        "SELECT id, title, price_usd, old_price_usd, discount_percent,"
+        " rating, feedback_rate, category"
         " FROM products WHERE discount_percent > 0"
         " ORDER BY LENGTH(title) DESC LIMIT 1").fetchone()
     assert row is not None, "no discounted product in seeded DB"
@@ -324,7 +370,14 @@ def _worker_render_product():
     desc = _META_DESC_RE.search(html).group(1)
     assert desc != product["title"], "meta description is the raw title"
     assert ("$%.2f" % product["price_usd"]) in desc, desc
-    assert ("(%d%% off)" % product["discount_percent"]) in desc, desc
+    assert ("(%d%% off" % product["discount_percent"]) in desc, desc
+    # Was-price only when the old price really exceeds the sale price,
+    # and the category tail in the closing line (Dec 7 fix).
+    if (product["old_price_usd"] is not None
+            and product["old_price_usd"] > product["price_usd"]):
+        assert ("was $%.2f" % product["old_price_usd"]) in desc, desc
+    assert ("Top %s deal from Home Shopping." % product["category"]
+            ) in desc, desc
     # Rating in the description is honest: stars only for a real 0-5
     # rating, otherwise the positive-feedback percentage.
     if product["rating"]:

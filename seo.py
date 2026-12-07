@@ -106,13 +106,20 @@ def product_meta_description(product):
     """One-sentence meta description from real product data only.
 
     Short name + sale price + discount % (only when the product really
-    has one) + rating (only when it really has one). Example:
-    "Fountain Pen Filler Ink Pen Syringe — $1.88 (58% off) on
-    AliExpress, rated 4.9/5. Top deal from Home Shopping."
+    has one) + the was-price (only when it really exceeds the sale
+    price) + rating (only when it really has one) + the product's
+    category in the closing line (only when it really has one).
+    Example:
+    "Fountain Pen Filler Ink Pen Syringe — $1.88 (58% off, was $4.50)
+    on AliExpress, rated 4.9/5. Top Office deal from Home Shopping."
+    The extra was-price + category bring a typical description from
+    ~125 chars into the 140-160 range search engines prefer, using
+    nothing the product does not already carry.
     """
     product = product or {}
     name = short_title(product.get("title") or product.get("name") or "")
     price = product.get("price_usd")
+    old_price = product.get("old_price_usd")
     discount = product.get("discount_percent") or 0
     rating = product.get("rating")
     feedback = product.get("feedback_rate")
@@ -128,15 +135,28 @@ def product_meta_description(product):
     sentence = name
     if price is not None:
         try:
-            sentence += " — $%.2f" % float(price)
+            price_f = float(price)
         except (TypeError, ValueError):
-            pass
-        else:
+            price_f = None
+        if price_f is not None:
+            sentence += " — $%.2f" % price_f
             if discount:
                 try:
-                    sentence += " (%d%% off)" % int(discount)
+                    off = int(discount)
                 except (TypeError, ValueError):
-                    pass
+                    off = None
+                if off:
+                    # The was-price, only when it really exceeds the
+                    # sale price — a stale or zero old price says
+                    # nothing and must not appear.
+                    was = ""
+                    try:
+                        old_f = float(old_price)
+                    except (TypeError, ValueError):
+                        old_f = None
+                    if old_f is not None and old_f > price_f:
+                        was = ", was $%.2f" % old_f
+                    sentence += " (%d%% off%s)" % (off, was)
             sentence += " on AliExpress"
             if rating:
                 try:
@@ -148,7 +168,13 @@ def product_meta_description(product):
                     sentence += ", %g%% positive feedback" % float(feedback)
                 except (TypeError, ValueError):
                     pass
-    sentence += ". Top deal from Home Shopping."
+    # The category comes as "category" on DB rows and "category_en" in
+    # products.json — either is real data, never invented.
+    category = product.get("category") or product.get("category_en") or ""
+    category = str(category).strip()
+    tail = "Top %sdeal from Home Shopping." % (
+        category + " " if category else "")
+    sentence += ". " + tail
     return sentence
 
 
