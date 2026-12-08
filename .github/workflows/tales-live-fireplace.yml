@@ -54,7 +54,7 @@ jobs:
             2026-12-05) LOOP=assets/live/loop-rain-thunder.mp4;;
             2026-12-06) LOOP=assets/live/loop-ocean.mp4;;
             2026-12-07) LOOP=assets/live/loop-waterfall.mp4;;
-        2026-12-08|2026-12-09|2026-12-10|2026-12-1[1-9]|2026-12-2[0-9]|2026-12-3[01]|2027-01-*) LOOP=assets/live/loop-christmas-fireplace.mp4;;
+              2026-12-08|2026-12-09|2026-12-10|2026-12-1[1-9]|2026-12-2[0-9]|2026-12-3[01]|2027-01-*) LOOP=assets/live/loop-christmas-fireplace.mp4;;
             *) LOOP=assets/live/loop-fireplace-84s.mp4;;
           esac
           LOOPFILE=$(basename "$LOOP")
