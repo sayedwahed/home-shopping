@@ -2961,6 +2961,28 @@
       "sales_note_en": "Over 4,557 sold",
       "sales_note": null,
       "discount_percent": 54
+    },
+    {
+      "id": "black-blade-scissors-sharp-multi-color-household-office-smal",
+      "created_at": "2026-12-09T07:37:09.188762+00:00",
+      "sales": 1413,
+      "commission_rate": 0.07,
+      "name_en": "Black Blade Scissors, Sharp Multi-Color Household & Office Small Scissors, Paper Cutting Stationery for Handmade Crafts DIY",
+      "name": "Black Blade Scissors, Sharp Multi-Color Household & Office Small Scissors, Paper Cutting Stationery for Handmade Crafts DIY",
+      "description_en": "Black Blade Scissors, Sharp Multi-Color Household & Office Small Scissors, Paper Cutting Stationery for Handmade Crafts DIY",
+      "description": "Black Blade Scissors, Sharp Multi-Color Household & Office Small Scissors, Paper Cutting Stationery for Handmade Crafts DIY",
+      "category_en": "Office",
+      "category": "office",
+      "price_usd": 4.93,
+      "old_price_usd": 9.86,
+      "image": "https://ae-pic-a1.aliexpress-media.com/kf/S6a28d65761974dab8619533fd9d85a53u.jpg",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c3Toxvhx",
+      "aliexpress_item_id": "1005012154377492",
+      "rating": null,
+      "feedback_rate": 97.1,
+      "sales_note_en": "Over 1,413 sold",
+      "sales_note": null,
+      "discount_percent": 50
     }
   ],
   "store": "Home Shopping",
