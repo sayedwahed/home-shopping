@@ -181,6 +181,9 @@ def _worker_render_product(base_url, expect_base):
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     row = conn.execute("SELECT id FROM products LIMIT 1").fetchone()
     assert row is not None, "no products in seeded DB"

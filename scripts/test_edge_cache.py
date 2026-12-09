@@ -86,7 +86,7 @@ class TestEdgeCache(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 # Worker: runs in the subprocess (HS_EDGE_CACHE_WORKER=<scenario>).
-# Importing app seeds the temp DB from data/products.json.
+# _setup() seeds the temp DB from data/products.json.
 # ---------------------------------------------------------------------------
 
 def _setup():
@@ -94,6 +94,9 @@ def _setup():
     import seo as seo_mod
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the setup can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     row = conn.execute(
         "SELECT id, category FROM products ORDER BY id LIMIT 1").fetchone()

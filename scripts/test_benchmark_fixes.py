@@ -92,8 +92,9 @@ class TestBenchmarkFixes(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Workers: run in the subprocess (HS_BENCH_WORKER=<scenario>). Importing
-# app here seeds the temp DB from data/products.json.
+# Workers: run in the subprocess (HS_BENCH_WORKER=<scenario>). Workers
+# that read the catalog seed the temp DB explicitly (the import no
+# longer seeds it).
 # ---------------------------------------------------------------------------
 
 def _worker_i18n():
@@ -109,10 +110,10 @@ def _worker_i18n():
 
 
 def _worker_popular_sort():
-    # Importing app seeds the temp DB from data/products.json.
-    import app as _app  # noqa: F401
+    # The import no longer seeds the DB; seed explicitly.
     import db as store_db
 
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     rows = conn.execute(
         "SELECT id FROM products ORDER BY id LIMIT 3").fetchall()
@@ -177,8 +178,7 @@ def _worker_render_home():
 
 
 def _worker_render_deals():
-    # Importing app seeds the temp DB from data/products.json.
-    import app as _app  # noqa: F401
+    # The first request seeds the temp DB (lazy seed).
     from app import app as flask_app
 
     client = flask_app.test_client()
@@ -224,6 +224,9 @@ def _worker_render_product_howto():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     row = conn.execute(
         "SELECT id FROM products ORDER BY id LIMIT 1").fetchone()
@@ -248,6 +251,9 @@ def _worker_category_no_return_policy():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     row = conn.execute(
         "SELECT category FROM products ORDER BY category LIMIT 1"

@@ -64,13 +64,16 @@ class TestGoNoindexRender(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 # Worker: runs in the subprocess (HS_GO_NOINDEX_WORKER=<scenario>).
-# Importing app here seeds the temp DB from data/products.json.
+# The worker seeds the temp DB explicitly (the import no longer does).
 # ---------------------------------------------------------------------------
 
 def _worker_render():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     client = flask_app.test_client()
     conn = store_db.connect()
     row = conn.execute(

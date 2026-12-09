@@ -291,6 +291,10 @@ def _json_ld_blocks(html):
 
 def _client():
     from app import app as flask_app
+    import db as store_db
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so workers can read the catalog first.
+    store_db.seed_from_json(skip_if_unchanged=True)
     return flask_app.test_client()
 
 
@@ -333,7 +337,7 @@ def _worker_render_home():
 
 
 def _worker_render_product():
-    # Import the app first: it seeds the temp DB from products.json.
+    # _client() seeds the temp DB from products.json.
     client = _client()
     import db as store_db
     conn = store_db.connect()
@@ -428,7 +432,7 @@ def _worker_render_product():
 
 
 def _worker_sitemap():
-    # Import the app first: it seeds the temp DB from products.json.
+    # _client() seeds the temp DB from products.json.
     client = _client()
     import db as store_db
     conn = store_db.connect()

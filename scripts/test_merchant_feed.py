@@ -184,9 +184,10 @@ class TestRenderedFeed(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 def _worker_feed():
-    # Import the app first: it seeds the temp DB from products.json.
+    # Seed the temp DB from products.json (the import no longer does).
     from app import app as flask_app
     import db as store_db
+    store_db.seed_from_json(skip_if_unchanged=True)
     client = flask_app.test_client()
     conn = store_db.connect()
     expected = conn.execute(

@@ -175,6 +175,10 @@ def _json_ld_blocks(html):
 
 def _client():
     from app import app as flask_app
+    import db as store_db
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so workers can read the catalog first.
+    store_db.seed_from_json(skip_if_unchanged=True)
     return flask_app.test_client()
 
 

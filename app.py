@@ -323,6 +323,7 @@ def create_app():
 
     @app.before_request
     def _before_request():
+        _ensure_seed()
         g.db = store_db.connect()
         # UI language: ?lang= wins, then the hs_lang cookie, else English.
         g.lang, g.lang_from_param = i18n_mod.resolve_locale(request)
@@ -1562,23 +1563,40 @@ def create_app():
 
 app = create_app()
 
-# Serverless hosts (e.g. Vercel) have no shell to run seed.py, so create
-# the tables and seed the 3 products at import time. The seed is
-# idempotent (re-runs preserve click counts); seed_from_json() calls
-# init_db() itself, and the __main__ block below does the same for
-# local runs.
-# Cold-start fix (2026-12-09): the seed opens DB connections and upserts
-# the whole catalog, so a transient DB failure here (e.g. Neon waking
-# from suspend on a cold serverless start) used to kill the import and
-# 500 every request on that instance. The seed still runs at import
-# when the DB is reachable (it is how price updates in products.json
-# reach the live DB); when it fails, the import survives, the request
-# path reconnects with a retry (see db.connect), and a later cold
-# start re-attempts the seed.
-try:
-    store_db.seed_from_json()
-except Exception as exc:  # noqa: BLE001 - import must never die on seed
-    print("seed_from_json skipped at import: %r" % (exc,), file=sys.stderr)
+# Lazy catalog seed (cold-start fix, 2026-12-09): the seed used to run
+# at import time, which blocked every cold start on a sleeping Neon
+# (two connections + 134 upserts, unguarded) and 500'd the instance
+# when the wake failed. The import now does no DB work at all; the
+# seed runs once per process, on the first request that touches the
+# DB, capped at ~3s and fingerprint-gated (see db.seed_from_json):
+# when products.json is unchanged the seed is a single cheap setting
+# lookup. A failed attempt is never retried in this process — the
+# next cold start tries again. Price updates still propagate: the
+# daily refresh rewrites products.json, the fingerprint changes, and
+# the next cold start's lazy seed upserts the new prices into Neon.
+_SEED_ATTEMPTED = False
+
+
+def _ensure_seed():
+    """Run the catalog seed once per process, on first DB use.
+
+    Capped and fingerprint-gated (see db.seed_from_json); failures
+    are logged and never break the request — the catalog is served
+    from whatever the DB already holds until a later cold start
+    retries the seed.
+    """
+    global _SEED_ATTEMPTED
+    if _SEED_ATTEMPTED:
+        return
+    _SEED_ATTEMPTED = True
+    try:
+        inserted, updated = store_db.seed_from_json(
+            connect_timeout=3, retries=0, skip_if_unchanged=True)
+        if inserted or updated:
+            print("lazy seed: %d inserted, %d updated"
+                  % (inserted, updated), file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 - seed must never break a request
+        print("lazy seed skipped: %r" % (exc,), file=sys.stderr)
 
 if __name__ == "__main__":
     store_db.init_db()

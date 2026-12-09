@@ -27,6 +27,7 @@ Dialect differences handled here (callers always write SQLite-style SQL):
     DO UPDATE`` on Postgres.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -58,6 +59,28 @@ def _default_db_path():
 DB_PATH = _default_db_path()
 DATABASE_URL = os.environ.get("DATABASE_URL") or ""
 SEED_PATH = os.path.join(DATA_DIR, "products.json")
+
+# Bump when the schema or the seed migrations in this module change:
+# the stored seed fingerprint then mismatches and the next seed
+# re-runs init_db() + the full upsert loop instead of skipping.
+SCHEMA_VERSION = 1
+
+
+def _seed_fingerprint(seed_path):
+    """Short hash of the catalog file (+ schema version).
+
+    Lets a seed skip the whole upsert loop when products.json has not
+    changed since the last successful seed: the hash is stored in the
+    settings table at the end of a full seed and compared on the next
+    one. Any byte change in the file (a price refresh, a new product,
+    a removal) changes the hash and forces a full re-seed.
+    """
+    digest = hashlib.sha256()
+    digest.update(("schema-v%d|" % SCHEMA_VERSION).encode("utf-8"))
+    with open(seed_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 USE_POSTGRES = bool(DATABASE_URL)
 
@@ -214,6 +237,9 @@ class Connection:
     def commit(self):
         return self._raw.commit()
 
+    def rollback(self):
+        return self._raw.rollback()
+
     def close(self):
         return self._raw.close()
 
@@ -224,7 +250,7 @@ class Connection:
         self.close()
 
 
-def connect(db_path=DB_PATH):
+def connect(db_path=DB_PATH, connect_timeout=10, retries=1):
     """Open a connection to the active backend.
 
     Postgres when DATABASE_URL is set (db_path is ignored), otherwise
@@ -233,24 +259,29 @@ def connect(db_path=DB_PATH):
     Postgres (Neon) sleeps after a few idle minutes, so the first
     connect on a cold serverless start wakes it — that can take seconds
     and can fail outright. Bound the wait with connect_timeout and
-    retry once: the first attempt wakes the database, the retry then
+    retry: the first attempt wakes the database, the retry then
     connects. Without this, a cold start could hang 20-30s+ or raise
     here and 500 the request (seen Dec 8-9, 2026).
+
+    connect_timeout / retries are overridable so a cheap probe (e.g.
+    the lazy catalog seed) can fail fast instead of burning the whole
+    budget on a sleeping database.
     """
     if USE_POSTGRES:
         import psycopg2
         from psycopg2.extras import RealDictCursor
 
         last_exc = None
-        for _attempt in (1, 2):
+        for attempt in range(retries + 1):
             try:
                 raw = psycopg2.connect(
                     DATABASE_URL, cursor_factory=RealDictCursor,
-                    connect_timeout=10)
+                    connect_timeout=connect_timeout)
                 return Connection(raw, postgres=True)
-            except Exception as exc:  # noqa: BLE001 - retry once, then raise
+            except Exception as exc:  # noqa: BLE001 - retry, then raise
                 last_exc = exc
-                time.sleep(1)
+                if attempt < retries:
+                    time.sleep(1)
         raise last_exc
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     raw = sqlite3.connect(db_path)
@@ -336,9 +367,17 @@ def _ensure_feedback_column(conn):
                     "ALTER TABLE products ADD COLUMN %s %s" % (name, typ))
 
 
-def init_db(db_path=DB_PATH):
-    """Create all tables and indexes (safe to run repeatedly)."""
-    conn = connect(db_path)
+def init_db(db_path=DB_PATH, connect_timeout=10, retries=1, conn=None):
+    """Create all tables and indexes (safe to run repeatedly).
+
+    When `conn` is given it is used (and left open for the caller);
+    otherwise a connection is opened with the given timeout budget
+    and closed here.
+    """
+    own_conn = conn is None
+    if own_conn:
+        conn = connect(db_path, connect_timeout=connect_timeout,
+                       retries=retries)
     try:
         conn.executescript(_schema_sql(conn.postgres))
         _ensure_i18n_columns(conn)
@@ -346,7 +385,8 @@ def init_db(db_path=DB_PATH):
         _ensure_feedback_column(conn)
         conn.commit()
     finally:
-        conn.close()
+        if own_conn:
+            conn.close()
 
 
 def _seed_created(product, stamp):
@@ -365,7 +405,8 @@ def _seed_created(product, stamp):
     return stamp
 
 
-def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
+def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None,
+                   connect_timeout=10, retries=1, skip_if_unchanged=False):
     """Seed products from products.json.
 
     Idempotent: re-running updates the product fields but preserves the
@@ -381,20 +422,42 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
     `stamp` defaults to the current UTC time, so a product first inserted
     today carries today's real date (used by the storefront NEW badge).
     An explicit stamp may be passed for reproducible seeds.
+
+    `skip_if_unchanged` (lazy-seed path only): when the stored
+    fingerprint of products.json matches the file, the whole upsert
+    loop is skipped and (0, 0) is returned — a single cheap setting
+    lookup instead of 134 upserts. Any change in the file (price
+    refresh, new/removed product) changes the fingerprint and forces
+    a full re-seed, so price propagation is unaffected. Defaults to
+    False so explicit seeds (seed.py, admin, tests) always run the
+    full loop and keep their (inserted, updated) counts.
     """
     if stamp is None:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fingerprint = _seed_fingerprint(seed_path) if skip_if_unchanged else None
     with open(seed_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    init_db(db_path)
-    conn = connect(db_path)
+    conn = connect(db_path, connect_timeout=connect_timeout, retries=retries)
     inserted = updated = 0
     try:
+        if skip_if_unchanged:
+            try:
+                stored = get_setting(conn, "seed_fingerprint")
+            except Exception:  # noqa: BLE001 - no settings table yet
+                stored = None
+                # A failed statement aborts the Postgres transaction;
+                # reset it before running init_db() on this connection.
+                conn.rollback()
+            if stored is not None and stored == fingerprint:
+                return (0, 0)
+        init_db(db_path, connect_timeout=connect_timeout, retries=retries,
+                conn=conn)
+        # One lookup for all existing ids instead of a SELECT per
+        # product: halves the round trips of the upsert loop.
+        existing = {r["id"] for r in conn.execute(
+            "SELECT id FROM products").fetchall()}
         for p in data.get("products", []):
-            row = conn.execute(
-                "SELECT id FROM products WHERE id = ?", (p["id"],)
-            ).fetchone()
             values = {
                 "id": p["id"],
                 "title": p.get("name_en") or p.get("name"),
@@ -423,7 +486,7 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                 "reviews_ar": p.get("sales_note"),
                 "discount_percent": p.get("discount_percent"),
             }
-            if row is None:
+            if p["id"] not in existing:
                 conn.execute(
                     """INSERT INTO products
                        (id, title, title_ar, description, description_ar,
@@ -446,6 +509,7 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                     {**values, "stamp": stamp,
                      "created": _seed_created(p, stamp)},
                 )
+                existing.add(p["id"])
                 inserted += 1
             else:
                 conn.execute(
@@ -481,6 +545,8 @@ def seed_from_json(seed_path=SEED_PATH, db_path=DB_PATH, stamp=None):
                     conn.execute("DELETE FROM clicks WHERE product_id = ?",
                                  (row["id"],))
         set_setting(conn, "seed_source", "data/products.json", stamp)
+        if skip_if_unchanged:
+            set_setting(conn, "seed_fingerprint", fingerprint, stamp)
         conn.commit()
     finally:
         conn.close()

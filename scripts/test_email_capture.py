@@ -122,8 +122,7 @@ def _post_subscribe(client, email):
 
 
 def _worker_capture_new():
-    # Importing app seeds the temp DB from data/products.json.
-    import app as _app  # noqa: F401
+    # The first request seeds the temp DB (lazy seed).
     import db as store_db
     from app import app as flask_app
 
@@ -180,6 +179,9 @@ def _worker_capture_resubscribe():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the tables exist for the fixture.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     stamp = "2026-11-01T00:00:00+00:00"
     conn.execute(

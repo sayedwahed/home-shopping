@@ -106,7 +106,7 @@ class TestHomepageMetaRender(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 # Worker: runs in the subprocess (HS_META_DEC4_WORKER=<scenario>).
-# Importing app here seeds the temp DB from data/products.json.
+# The first request seeds the temp DB (lazy seed).
 # ---------------------------------------------------------------------------
 
 def _worker_render():

@@ -106,8 +106,8 @@ class TestMaxDiscountRender(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Worker: runs in the subprocess (HS_MAXDISC_WORKER=<scenario>). Importing
-# app here seeds the temp DB from data/products.json.
+# Worker: runs in the subprocess (HS_MAXDISC_WORKER=<scenario>). Workers
+# seed the temp DB explicitly (the import no longer seeds it).
 # ---------------------------------------------------------------------------
 
 def _worker_helper():
@@ -140,6 +140,9 @@ def _worker_render():
     import i18n as i18n_mod
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     row = conn.execute(
         "SELECT id FROM products ORDER BY id LIMIT 1").fetchone()
@@ -180,6 +183,9 @@ def _worker_render_empty():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the tables exist to be emptied.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     conn.execute("DELETE FROM products")
     conn.commit()

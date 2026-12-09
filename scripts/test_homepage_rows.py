@@ -73,9 +73,9 @@ class TestHomepageRows(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Worker: runs in the subprocess (HS_ROWS_WORKER=<scenario>). Importing
-# app here seeds the temp DB from data/products.json; clicks are then
-# inserted by the scenario itself.
+# Worker: runs in the subprocess (HS_ROWS_WORKER=<scenario>). The first
+# request seeds the temp DB from data/products.json (lazy seed); clicks
+# are then inserted by the scenario itself.
 # ---------------------------------------------------------------------------
 
 def _fake_products(n=12):
@@ -218,6 +218,9 @@ def _worker_render_with_clicks():
     import db as store_db
     from app import app as flask_app
 
+    # The import no longer seeds the DB (lazy seed runs on the first
+    # request); seed explicitly so the worker can read the catalog.
+    store_db.seed_from_json(skip_if_unchanged=True)
     conn = store_db.connect()
     rows = conn.execute(
         "SELECT id, title FROM products ORDER BY id LIMIT 3").fetchall()
