@@ -21,8 +21,6 @@ import hashlib
 import ipaddress
 import os
 
-import requests
-
 # --- Locale registry -------------------------------------------------------
 # "active" is the only switch that matters. Only en-US is active.
 LOCALES = {
@@ -67,6 +65,8 @@ def detect_country(ip):
     """
     if not ip or is_private_ip(ip):
         return DEFAULT_COUNTRY
+    import requests  # lazy: only detect_country() needs it (scripts only)
+
     try:
         resp = requests.get(
             "http://ip-api.com/json/%s?fields=status,countryCode" % ip,

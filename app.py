@@ -47,13 +47,12 @@ import csv
 import io
 import json
 import os
+import sys
 from collections import Counter
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
-
-import requests  # third-party: TikTok Content Posting API calls
 
 from flask import (
     Flask,
@@ -68,19 +67,20 @@ from flask import (
     url_for,
 )
 
+# NOTE (2026-12-09, cold-start fix): only the modules the homepage and
+# common read paths need are imported here. mail, merchant_feed,
+# publishers.registry and requests are imported lazily inside the routes
+# that use them, so a cold serverless start skips them; `push` was an
+# unused import and was removed.
 import auth as admin_auth
 import canonical as canonical_mod
 import db as store_db
 import geo
 import i18n as i18n_mod
 import image_utils
-import mail as mail_mod
-import merchant_feed as feed_mod
 import pricing as pricing_mod
-import push as push_mod
 import security
 import seo as seo_mod
-from publishers.registry import get_publisher, status_list as publisher_status
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -984,6 +984,8 @@ def create_app():
         client secret (owner-only) plus the per-IP rate limit
         instead. It is not linked from anywhere on the store.
         """
+        import requests  # lazy: only the TikTok draft route needs it
+
         client_key = (request.form.get("client_key") or "").strip()
         client_secret = request.form.get("client_secret") or ""
         code = (request.form.get("code") or "").strip()
@@ -1217,6 +1219,8 @@ def create_app():
 
     @app.route("/merchant-feed.xml")
     def merchant_feed():
+        import merchant_feed as feed_mod  # lazy: only this route needs it
+
         # Google Merchant Center product feed (free listings), built
         # live from the catalog DB so prices stay current. Links use
         # the canonical base (Vercel) on every host. Brand, GTIN and
@@ -1270,6 +1274,8 @@ def create_app():
     @app.route("/subscribe", methods=["POST"])
     @security.csrf_protect
     def subscribe_post():
+        import mail as mail_mod  # lazy: only the subscribe routes need it
+
         email = (request.form.get("email") or "").strip().lower()
         if not EMAIL_RE.match(email or ""):
             return render_template(
@@ -1319,6 +1325,8 @@ def create_app():
 
     @app.route("/confirm/<token>")
     def confirm_subscription(token):
+        import mail as mail_mod  # lazy: only the subscribe routes need it
+
         stamp = datetime.now(timezone.utc).isoformat()
         row = store_db.get_subscriber_by_token_hash(
             g.db, mail_mod.hash_token(token))
@@ -1352,6 +1360,8 @@ def create_app():
 
     @app.route("/unsubscribe/<token>")
     def unsubscribe(token):
+        import mail as mail_mod  # lazy: only the subscribe routes need it
+
         stamp = datetime.now(timezone.utc).isoformat()
         ok = store_db.unsubscribe_subscriber(g.db, mail_mod.hash_token(token), stamp)
         if ok:
@@ -1443,6 +1453,9 @@ def create_app():
     @app.route("/admin/dashboard", methods=["GET"])
     @admin_auth.login_required
     def admin_dashboard():
+        from publishers.registry import (  # lazy: only admin/publish needs it
+            status_list as publisher_status)
+
         products = store_db.get_all_products(g.db)
         return render_template(
             "admin/dashboard.html",
@@ -1496,6 +1509,9 @@ def create_app():
     @app.route("/admin/publish", methods=["GET"])
     @admin_auth.login_required
     def admin_publish():
+        from publishers.registry import (  # lazy: only admin/publish needs it
+            status_list as publisher_status)
+
         return render_template(
             "admin/publish.html", publishers=publisher_status(), result=None)
 
@@ -1503,6 +1519,9 @@ def create_app():
     @admin_auth.login_required
     @security.csrf_protect
     def admin_publish_run():
+        from publishers.registry import (  # lazy: only admin/publish needs it
+            get_publisher, status_list as publisher_status)
+
         name = (request.form.get("platform") or "").strip()
         title = (request.form.get("title") or "").strip()[:200]
         body = (request.form.get("body") or "").strip()
@@ -1548,7 +1567,18 @@ app = create_app()
 # idempotent (re-runs preserve click counts); seed_from_json() calls
 # init_db() itself, and the __main__ block below does the same for
 # local runs.
-store_db.seed_from_json()
+# Cold-start fix (2026-12-09): the seed opens DB connections and upserts
+# the whole catalog, so a transient DB failure here (e.g. Neon waking
+# from suspend on a cold serverless start) used to kill the import and
+# 500 every request on that instance. The seed still runs at import
+# when the DB is reachable (it is how price updates in products.json
+# reach the live DB); when it fails, the import survives, the request
+# path reconnects with a retry (see db.connect), and a later cold
+# start re-attempts the seed.
+try:
+    store_db.seed_from_json()
+except Exception as exc:  # noqa: BLE001 - import must never die on seed
+    print("seed_from_json skipped at import: %r" % (exc,), file=sys.stderr)
 
 if __name__ == "__main__":
     store_db.init_db()

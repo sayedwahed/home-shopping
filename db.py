@@ -31,6 +31,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -228,13 +229,29 @@ def connect(db_path=DB_PATH):
 
     Postgres when DATABASE_URL is set (db_path is ignored), otherwise
     the local SQLite file. Rows are accessible by column name.
+
+    Postgres (Neon) sleeps after a few idle minutes, so the first
+    connect on a cold serverless start wakes it — that can take seconds
+    and can fail outright. Bound the wait with connect_timeout and
+    retry once: the first attempt wakes the database, the retry then
+    connects. Without this, a cold start could hang 20-30s+ or raise
+    here and 500 the request (seen Dec 8-9, 2026).
     """
     if USE_POSTGRES:
         import psycopg2
         from psycopg2.extras import RealDictCursor
 
-        raw = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
-        return Connection(raw, postgres=True)
+        last_exc = None
+        for _attempt in (1, 2):
+            try:
+                raw = psycopg2.connect(
+                    DATABASE_URL, cursor_factory=RealDictCursor,
+                    connect_timeout=10)
+                return Connection(raw, postgres=True)
+            except Exception as exc:  # noqa: BLE001 - retry once, then raise
+                last_exc = exc
+                time.sleep(1)
+        raise last_exc
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     raw = sqlite3.connect(db_path)
     raw.row_factory = sqlite3.Row
