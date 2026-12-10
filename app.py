@@ -758,9 +758,35 @@ def create_app():
         # US Stores promotion section (Dec 4, 2026): only on the
         # default, unfiltered homepage page 1, like the deal rails.
         us_stores = _load_us_stores() if show_rails else []
+        # Dec 10 (store-skills-daily): the homepage ItemList covered
+        # only the 24 grid products while the page visibly shows ~48
+        # unique products (Deal of the Day + New arrivals + grid +
+        # rails). Build the deduped union in render order so the
+        # schema describes every product actually on the page — never
+        # a product that isn't rendered (rails/newest only when the
+        # template renders them; the deal card renders on every
+        # homepage variant, filtered pages included).
+        _itemlist_sources = [page_products]
+        if deal:
+            _itemlist_sources.insert(0, [deal])
+        if show_newest:
+            _itemlist_sources.append(newest)
+        if show_rails:
+            _itemlist_sources.extend(
+                (top_deals, under_10, also_viewed, gifts_under_10,
+                 gaming_setup, home_office))
+        _seen_ids = set()
+        itemlist_products = []
+        for _lst in _itemlist_sources:
+            for _p in (_lst or []):
+                _pid = _p.get("id")
+                if _pid and _pid not in _seen_ids:
+                    _seen_ids.add(_pid)
+                    itemlist_products.append(_p)
         return render_template(
             "index.html",
             products=page_products,
+            itemlist_products=itemlist_products,
             categories=categories,
             q=q,
             cat=cat,

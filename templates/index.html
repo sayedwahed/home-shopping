@@ -271,7 +271,7 @@
   "name": "Home Shopping",
   "url": "{{ canonical_base }}/",
   "itemListElement": [
-    {% for p in products %}
+    {% for p in itemlist_products %}
     {
       "@type": "Product",
       "position": {{ loop.index }},
