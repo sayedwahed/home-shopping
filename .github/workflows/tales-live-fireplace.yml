@@ -63,13 +63,32 @@ jobs:
           curl -L --retry 3 --retry-delay 5 --retry-all-errors -o /tmp/"$LOOPFILE" "https://github.com/sayedwahed/home-shopping/releases/download/live-loops-v2/$LOOPFILE"
           ls -lh /tmp/"$LOOPFILE"
           echo "Night $NIGHT — streaming $LOOP for ${DUR} minutes..."
-          timeout $(( DUR * 60 )) ffmpeg -re -stream_loop -1 \
-            -i /tmp/"$LOOPFILE" \
-            -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" || rc=$?
-          rc=${rc:-0}
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 0 ]; then
-            echo "Stream finished (exit $rc)"
-          else
-            echo "ERROR: ffmpeg failed with exit $rc"
+          START=$(date +%s)
+          END=$(( START + DUR * 60 ))
+          ATTEMPT=1
+          MAX_ATTEMPTS=4
+          while [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; do
+            REMAIN=$(( END - $(date +%s) ))
+            if [ "$REMAIN" -le 0 ]; then
+              echo "Stream window finished"
+              rc=0
+              break
+            fi
+            echo "Stream attempt $ATTEMPT of $MAX_ATTEMPTS (up to ${REMAIN}s remaining)..."
+            timeout "$REMAIN" ffmpeg -re -stream_loop -1 \
+              -i /tmp/"$LOOPFILE" \
+              -c copy -f flv "rtmp://a.rtmp.youtube.com/live2/$STREAM_KEY" || rc=$?
+            rc=${rc:-0}
+            if [ "$rc" -eq 124 ] || [ "$rc" -eq 0 ]; then
+              echo "Stream finished (exit $rc)"
+              rc=0
+              break
+            fi
+            echo "WARNING: ffmpeg failed with exit $rc on attempt $ATTEMPT — retrying in 10s"
+            ATTEMPT=$(( ATTEMPT + 1 ))
+            sleep 10
+          done
+          if [ "$rc" -ne 0 ]; then
+            echo "ERROR: ffmpeg failed after $MAX_ATTEMPTS attempts (last exit $rc)"
             exit "$rc"
           fi
